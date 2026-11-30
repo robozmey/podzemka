@@ -36,6 +36,7 @@ type element struct {
 	Lon     float64           `json:"lon"`
 	Tags    map[string]string `json:"tags"`
 	Members []relationMember  `json:"members"`
+	Nodes   []int64           `json:"nodes"`
 }
 
 type relationMember struct {
@@ -142,10 +143,10 @@ func parseStations(elements []element) []importedStation {
 		if item.Tags["public_transport"] == "stop_position" || item.Tags["public_transport"] == "platform" {
 			continue
 		}
-		name := strings.TrimSpace(item.Tags["name:ru"])
-		if name == "" {
-			name = strings.TrimSpace(item.Tags["name"])
-		}
+		name := firstStationName(item.Tags,
+			"name:ru", "name:en", "alt_name:en", "official_name:en",
+			"int_name", "name:zh-Latn", "name:zh_pinyin", "name",
+		)
 		if name == "" {
 			continue
 		}
@@ -170,6 +171,15 @@ func parseStations(elements []element) []importedStation {
 		return stations[i].osmID < stations[j].osmID
 	})
 	return stations
+}
+
+func firstStationName(tags map[string]string, keys ...string) string {
+	for _, key := range keys {
+		if name := strings.TrimSpace(tags[key]); name != "" {
+			return name
+		}
+	}
+	return ""
 }
 
 func removeTrailingCommas(payload []byte) []byte {

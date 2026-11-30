@@ -1,10 +1,11 @@
-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import YearTimeline, { getCityTimeline } from './YearTimeline'
+
+import YearTimeline, {
+  getCityTimeline,
+} from './YearTimeline'
 import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
-import { MetroInfoPanel } from './MetroInfoPanel'
 import { GeographicMetroMap } from './GeographicMetroMap'
 import { getVisibleLineEdges } from './metroEdges'
 
@@ -15,79 +16,69 @@ type MetroMapProps = {
 export function MetroMap({ schema }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
-
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
-  const [selectedYear, setSelectedYear] = useState(range.end)
-  const [selectedLineId, setSelectedLineId] = useState<number | null>(null)
-  const [selectedStationId, setSelectedStationId] = useState<number | null>(null)
-  const [labelPlacements, setLabelPlacements] = useState<LabelPlacement[]>([])
-
+  const [selectedYear, setSelectedYear] = useState(
+    range.end,
+  )
+  const [viewMode, setViewMode] = useState<'schematic' | 'geographic'>('geographic')
   const svgRef = useRef<SVGSVGElement>(null)
-
-  const selectedLine = schema.lines.find(
-    (line) => line.id === selectedLineId
-  )
-
-  const selectedStation = schema.stations.find(
-    (station) => station.id === selectedStationId
-  ) ?? null
-
-  const selectedLines = selectedStation
-    ? schema.lines.filter((line) =>
-        line.stations.includes(selectedStation.id)
-      )
-    : selectedLine
-      ? [selectedLine]
-      : []
-
-  const highlightedLineIds = new Set(
-    selectedLines.map((line) => line.id)
-  )
+  const [labelPlacements, setLabelPlacements] = useState<LabelPlacement[]>([])
 
   useEffect(() => {
     setSelectedYear(range.end)
     setHoveredStation(null)
-    setSelectedLineId(null)
-    setSelectedStationId(null)
   }, [schema])
+
 
   const year = Math.max(
     range.start,
-    Math.min(range.end, selectedYear)
+    Math.min(range.end, selectedYear),
   )
 
   const visibleStations = schema.stations.filter(
-    (station) => station.year == null || station.year <= year
+    (station) => station.year == null || station.year <= year,
   )
-
-  const hasGeographicCoordinates =
-    schema.stations.length > 0 &&
-    schema.stations.every((station) => (
-      Number.isFinite(station.lat) &&
-      Number.isFinite(station.lon) &&
-      station.lat! >= -90 &&
-      station.lat! <= 90 &&
-      station.lon! >= -180 &&
-      station.lon! <= 180
+  const hasGeographicCoordinates = schema.stations.length > 0
+    && schema.stations.every((station) => (
+      Number.isFinite(station.lat)
+      && Number.isFinite(station.lon)
     ))
-
-  const stationById = new Map(
-    visibleStations.map((station) => [station.id, station])
+  const stationById = new Map(visibleStations.map((station) => [station.id, station]),)
+  const coordinateBounds = schema.stations.reduce(
+    (bounds, station) => ({
+      minX: Math.min(bounds.minX, station.x),
+      maxX: Math.max(bounds.maxX, station.x),
+      minY: Math.min(bounds.minY, station.y),
+      maxY: Math.max(bounds.maxY, station.y),
+    }),
+    {
+      minX: Number.POSITIVE_INFINITY,
+      maxX: Number.NEGATIVE_INFINITY,
+      minY: Number.POSITIVE_INFINITY,
+      maxY: Number.NEGATIVE_INFINITY,
+    },
   )
-
+  const coordinateWidth = Math.max(1, coordinateBounds.maxX - coordinateBounds.minX)
+  const coordinateHeight = Math.max(1, coordinateBounds.maxY - coordinateBounds.minY)
+  const coordinateScale = schema.city.slug === 'saint-petersburg'
+    ? 1
+    : Math.min(640 / coordinateWidth, 360 / coordinateHeight)
+  const coordinateTransform = schema.city.slug === 'saint-petersburg'
+    ? undefined
+    : `translate(${(700 - coordinateWidth * coordinateScale) / 2 - coordinateBounds.minX * coordinateScale} ${(420 - coordinateHeight * coordinateScale) / 2 - coordinateBounds.minY * coordinateScale}) scale(${coordinateScale})`
   useLayoutEffect(() => {
     const svg = svgRef.current
-    if (!svg || hasGeographicCoordinates) return
+    if (!svg) return
 
     const textElements = svg.querySelectorAll<SVGTextElement>(
-      '.station__label'
+      '.station__label',
     )
 
     const textById = new Map(
       Array.from(textElements).map((element) => [
         Number(element.dataset.stationId),
         element,
-      ])
+      ]),
     )
 
     const labels = visibleStations.flatMap((station) => {
@@ -97,7 +88,6 @@ export function MetroMap({ schema }: MetroMapProps) {
       const bounds = element.getBBox()
       const originalX = station.x
       const originalY = station.y + 5.6
-
       const baselineOffsetY =
         bounds.y - Number(element.getAttribute('y'))
 
@@ -138,255 +128,152 @@ export function MetroMap({ schema }: MetroMapProps) {
     const result = arrangeLabels(
       labels,
       stationObstacles,
-      lineSegments
+      lineSegments,
     )
 
     setLabelPlacements(result.placements)
-  }, [schema, year, hasGeographicCoordinates])
+  }, [schema, year])
 
   const placementById = new Map(
     labelPlacements.map((placement) => [
       placement.id,
       placement,
-    ])
+    ]),
   )
-
-  const clearSelection = () => {
-    setSelectedLineId(null)
-    setSelectedStationId(null)
-  }
-
-  const toggleLine = (id: number) => {
-    setSelectedStationId(null)
-    setHoveredStation(null)
-    setSelectedLineId((current) => current === id ? null : id)
-  }
-
-  const toggleStation = (id: number) => {
-    setSelectedLineId(null)
-    setHoveredStation(null)
-    setSelectedStationId((current) => current === id ? null : id)
-  }
-
   return (
-    <div className="metro-view">
-      <MetroInfoPanel
-        schema={schema}
-        selectedLines={selectedLines}
-        selectedStation={selectedStation}
-        onClearSelection={clearSelection}
-      />
+    <div className="metro-map-layout">
+      {timeline.hasYears && (
+        <YearTimeline
+          timeline={timeline}
+          year={year}
+          onYearChange={(nextYear: number) => {
+            setSelectedYear(nextYear)
+            setHoveredStation(null)
+          }}
+        />
+      )}
 
-      <div className="metro-map-layout">
-        {timeline.hasYears && (
-          <YearTimeline
-            timeline={timeline}
-            year={year}
-            onYearChange={(nextYear: number) => {
-              setSelectedYear(nextYear)
-              setSelectedStationId((current) => {
-                const station = schema.stations.find(
-                  (item) => item.id === current
-                )
+      {hasGeographicCoordinates && (
+        <div className="metro-map__view-switcher" role="group" aria-label="Режим отображения карты">
+          <button
+            type="button"
+            className={viewMode === 'geographic' ? 'is-active' : ''}
+            onClick={() => setViewMode('geographic')}
+          >
+            Географическая карта
+          </button>
+          <button
+            type="button"
+            className={viewMode === 'schematic' ? 'is-active' : ''}
+            onClick={() => setViewMode('schematic')}
+          >
+            Схема метро
+          </button>
+        </div>
+      )}
 
-                return station?.year != null &&
-                  station.year > nextYear
-                  ? null
-                  : current
-              })
-              setHoveredStation(null)
-            }}
+      {hasGeographicCoordinates && viewMode === 'geographic' && (
+        <GeographicMetroMap
+          schema={schema}
+          visibleStations={visibleStations}
+        />
+      )}
+
+      <svg
+        ref={svgRef}
+        style={{ display: viewMode === 'geographic' && hasGeographicCoordinates ? 'none' : undefined }}
+        className="metro-map"
+        viewBox="0 0 700 420"
+        role="img"
+        aria-label={`Схема метро: ${schema.city.name}`}
+        onPointerOver={(event) => {
+          if (!(event.target instanceof Element)) return
+
+          const group = event.target.closest<SVGGElement>('[data-station-id]')
+          if (!group) return
+
+          const stationId = Number(group.dataset.stationId)
+          const station = visibleStations.find((item) => item.id === stationId,)
+          if (station) setHoveredStation(station)
+        }}
+        onPointerLeave={() => setHoveredStation(null)}
+      >
+        {schema.city.slug === 'saint-petersburg' && (
+          <image
+            className="metro-map__background"
+            href="/maps/saint-petersburg-rivers.png"
+            x="0"
+            y="0"
+            width="700"
+            height="420"
+            preserveAspectRatio="xMidYMid slice"
           />
         )}
+        <g transform={coordinateTransform}>
+        {schema.lines.map((line) => {
+          const edges = getVisibleLineEdges(line, stationById)
 
-        <div className="metro-map-content">
-          {hasGeographicCoordinates && (
-            <GeographicMetroMap
-              schema={schema}
-              visibleStations={visibleStations}
-              selectedStationId={selectedStationId}
-              selectedLineId={selectedLineId}
-              highlightedLineIds={highlightedLineIds}
-              hoveredStation={hoveredStation}
-              onStationClick={toggleStation}
-              onLineClick={toggleLine}
-              onStationHover={setHoveredStation}
+          return (
+            <path
+              key={line.id}
+              d={edges.map(([from, to]) => `M ${from.x},${from.y} L ${to.x},${to.y}`).join(' ')}
+              fill="none"
+              stroke={line.color}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.4"
             />
-          )}
+          )
+        })}
 
-          <svg
-            ref={svgRef}
-            style={{
-              display: hasGeographicCoordinates ? 'none' : undefined,
-            }}
-            className="metro-map"
-            viewBox="0 0 700 420"
-            role="group"
-            aria-label={`Схема метро: ${schema.city.name}`}
+        {visibleStations.map((station) => {
+          const placement = placementById.get(station.id)
+
+          return (
+            <g
+              key={station.id}
+              className="station"
+              data-station-id={station.id}
+            >
+              <circle cx={station.x} cy={station.y} r="2" />
+
+              <text
+                className="station__label"
+                data-station-id={station.id}
+                x={placement?.x ?? station.x}
+                y={placement?.y ?? station.y + 5.6}
+                textAnchor={placement?.anchor ?? 'middle'}
+              >
+                {station.name}
+              </text>
+            </g>
+          )
+        })}
+
+        {hoveredStation && (
+          <foreignObject
+            className="station__tooltip"
+              x={hoveredStation.x > 460 ? hoveredStation.x - 198 : hoveredStation.x + 14}
+            y={Math.max(10, Math.min(hoveredStation.y - 45, 280))}
+              width="180"
+              height="105"
             onPointerLeave={() => setHoveredStation(null)}
           >
-            {schema.city.slug === 'saint-petersburg' && (
-              <image
-                className="metro-map__background"
-                href="/maps/saint-petersburg-rivers.png"
-                x="0"
-                y="0"
-                width="700"
-                height="420"
-                preserveAspectRatio="xMidYMid slice"
-              />
-            )}
-
-            {schema.lines.map((line) => {
-              const edges = getVisibleLineEdges(line, stationById)
-              if (edges.length === 0) return null
-
-              const path = edges
-                .map(([from, to]) => `M ${from.x},${from.y} L ${to.x},${to.y}`)
-                .join(' ')
-
-              return (
-                <g key={line.id}>
-                  <path
-                    d={path}
-                    fill="none"
-                    stroke={line.color}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={
-                      highlightedLineIds.has(line.id) ? 4 : 2.4
-                    }
-                    opacity={
-                      highlightedLineIds.size > 0 &&
-                      !highlightedLineIds.has(line.id)
-                        ? 0.4
-                        : 1
-                    }
-                    pointerEvents="none"
-                  />
-
-                  <path
-                    d={path}
-                    fill="none"
-                    stroke="transparent"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    pointerEvents="stroke"
-                    className="metro-line-hitbox"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Информация о линии ${line.name}`}
-                    aria-pressed={selectedLineId === line.id}
-                    onClick={() => toggleLine(line.id)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === 'Enter' ||
-                        event.key === ' '
-                      ) {
-                        event.preventDefault()
-                        toggleLine(line.id)
-                      }
-                    }}
-                  />
-                </g>
-              )
-            })}
-
-            {visibleStations.map((station) => {
-              const placement = placementById.get(station.id)
-
-              return (
-                <g
-                  key={station.id}
-                  className={`station ${
-                    selectedStationId === station.id
-                      ? 'station--selected'
-                      : ''
-                  }`}
-                  data-station-id={station.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Выбрать станцию ${station.name}`}
-                  aria-pressed={selectedStationId === station.id}
-                  onClick={() => toggleStation(station.id)}
-                  onPointerEnter={() => setHoveredStation(station)}
-                  onPointerLeave={() => setHoveredStation(null)}
-                  onFocus={() => setHoveredStation(station)}
-                  onBlur={() => setHoveredStation(null)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === 'Enter' ||
-                      event.key === ' '
-                    ) {
-                      event.preventDefault()
-                      toggleStation(station.id)
-                    }
-                  }}
-                >
-                  <circle
-                    cx={station.x}
-                    cy={station.y}
-                    r="2"
-                  />
-
-                  <text
-                    className={`station__label ${
-                      selectedStationId === station.id
-                        ? 'station__label--visible' : ''
-                    }`}
-                    data-station-id={station.id}
-                    x={placement?.x ?? station.x}
-                    y={placement?.y ?? station.y + 5.6}
-                    textAnchor={placement?.anchor ?? 'middle'}
-                  >
-                    {station.name}
-                  </text>
-                </g>
-              )
-            })}
-
-            {hoveredStation &&
-              hoveredStation.id !== selectedStationId && (
-                <foreignObject
-                  className="station__tooltip"
-                  x={
-                    hoveredStation.x > 460
-                      ? hoveredStation.x - 198
-                      : hoveredStation.x + 18
-                  }
-                  y={Math.max(
-                    10,
-                    Math.min(hoveredStation.y - 45, 280)
-                  )}
-                  width="180"
-                  height="85"
-                  onPointerLeave={() => setHoveredStation(null)}
-                >
-                  <div className="station__tooltip-content">
-                    <strong>{hoveredStation.name}</strong>
-
-                    <p>
-                      {schema.lines
-                        .filter((line) =>
-                          line.stations.includes(hoveredStation.id)
-                        )
-                        .map((line) => line.name)
-                        .join(', ') || 'Линия не указана'}
-                    </p>
-
-                    {hoveredStation.year != null &&
-                      hoveredStation.year > 0 && (
-                        <p>
-                          Открыта в {hoveredStation.year} году
-                        </p>
-                      )}
-                  </div>
-                </foreignObject>
-              )}
-          </svg>
-        </div>
-      </div>
+            <div className="station__tooltip-content">
+              <strong>Станция: {hoveredStation.name}</strong>
+              <p>Год открытия: {hoveredStation.year ?? 'не указан'}</p>
+              <p>
+                Линии: {schema.lines
+                  .filter((line) => line.stations.includes(hoveredStation.id))
+                  .map((line) => line.name)
+                  .join(', ') || 'не указаны'}
+              </p>
+              <p>Доп. информация: {hoveredStation.description || 'будет добавлена позже'}.</p>
+            </div>
+          </foreignObject>
+        )}
+        </g>
+      </svg>
     </div>
   )
 }

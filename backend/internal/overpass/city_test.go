@@ -16,9 +16,6 @@ func TestFetchCityUsesOSMAreaAndKeepsCoordinates(t *testing.T) {
 			if r.URL.Query().Get("q") != "Казань" {
 				t.Errorf("Nominatim query = %q", r.URL.Query().Get("q"))
 			}
-			if r.URL.Query().Get("countrycodes") != "ru" {
-				t.Errorf("countrycodes = %q", r.URL.Query().Get("countrycodes"))
-			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `[{"osm_type":"relation","osm_id":1234,"category":"boundary","type":"administrative","address":{"country":"Россия"}}]`)
 		case "/interpreter":
@@ -41,7 +38,7 @@ func TestFetchCityUsesOSMAreaAndKeepsCoordinates(t *testing.T) {
 				`node(r.routes)->.routeNodes;`,
 				`relation(bn.stationNodes)["public_transport"="stop_area"]->.stopAreas;`,
 				`node(r.stopAreas)["railway"="station"]->.areaStations;`,
-				`(.stations; .routes; .masters; .routeNodes; .stopAreas; .areaStations;);`,
+				`(.stations; .routes; .masters; .routeNodes; .routeWays; .wayNodes; .stopAreas; .areaStations;);`,
 			} {
 				if !strings.Contains(query, required) {
 					t.Errorf("station query missing %q", required)
