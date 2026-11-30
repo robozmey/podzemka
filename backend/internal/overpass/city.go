@@ -275,32 +275,24 @@ func findCityAreaPhoton(ctx context.Context, client httpDoer, endpoint, name str
 func stationsQuery(areaID int64) string {
 	return fmt.Sprintf(`[out:json][timeout:60];
 area(%d)->.city;
-(
-  node
-    ["railway"="station"]
-    ["station"="subway"]
-    ["construction"!~".*"]
-    ["proposed"!~".*"]
-    ["disused"!~".*"]
-    ["abandoned"!~".*"]
-    (area.city);
-  node
-    ["railway"="station"]
-    ["subway"="yes"]
-    ["construction"!~".*"]
-    ["proposed"!~".*"]
-    ["disused"!~".*"]
-    ["abandoned"!~".*"]
-    (area.city);
-  relation["type"="route"]["route"="subway"](area.city)->.routes;
-  relation["type"="route_master"]["route_master"="subway"](area.city)->.masters;
-  node(r.routes)->.routeNodes;
-  way(r.routes)->.routeWays;
-  node(r.routeWays)->.wayNodes;
-  relation["public_transport"="stop_area"](area.city)->.stopAreas;
-  node(r.stopAreas)["railway"="station"]->.areaStations;
-  (.stations; .routes; .masters; .routeNodes; .routeWays; .wayNodes; .stopAreas; .areaStations;);
-);
+node
+	["station"="subway"]
+	["railway"="station"]
+	["subway"="yes"]
+	["construction"!~".*"]
+	["proposed"!~".*"]
+	["disused"!~".*"]
+	["abandoned"!~".*"]
+	(area.city)->.stations;
+relation["route"="subway"](area.city)->.routes;
+relation(br.routes)["type"="route_master"]["route_master"="subway"]->.masters;
+node(r.routes)->.routeNodes;
+way(r.routes)->.routeWays;
+node(r.routeWays)->.wayNodes;
+(.stations; .routeNodes; .wayNodes;)->.stationNodes;
+relation(bn.stationNodes)["public_transport"="stop_area"]->.stopAreas;
+node(r.stopAreas)["railway"="station"]->.areaStations;
+(.stations; .routes; .masters; .routeNodes; .routeWays; .wayNodes; .stopAreas; .areaStations;);
 out body;
 `, areaID)
 }
