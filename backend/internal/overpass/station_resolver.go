@@ -24,6 +24,7 @@ type stationResolver struct {
 	stations     []importedStation
 	byID         map[int64]importedStation
 	nodes        map[int64]element
+	ways         map[int64][]int64
 	linked       map[int64]map[int64]bool
 	lineKeys     map[int64]string
 	lineStations map[string]map[int64]bool
@@ -37,6 +38,7 @@ func newStationResolver(stations []importedStation, elements []element) *station
 		stations:     stations,
 		byID:         make(map[int64]importedStation),
 		nodes:        make(map[int64]element),
+		ways:         make(map[int64][]int64),
 		linked:       make(map[int64]map[int64]bool),
 		lineKeys:     make(map[int64]string),
 		lineStations: make(map[string]map[int64]bool),
@@ -49,6 +51,9 @@ func newStationResolver(stations []importedStation, elements []element) *station
 	for _, item := range elements {
 		if item.Type == "node" {
 			r.nodes[item.ID] = item
+		}
+		if item.Type == "way" {
+			r.ways[item.ID] = append([]int64(nil), item.Nodes...)
 		}
 		if item.Type != "relation" || item.Tags["type"] != "route_master" || item.Tags["route_master"] != "subway" {
 			continue
@@ -186,15 +191,25 @@ func stationNameKey(name string) string {
 func (r *stationResolver) routeStations(route element) []importedStation {
 	seen := make(map[int64]bool)
 	ordered := make([]importedStation, 0)
-	for _, member := range route.Members {
-		if !isRouteStop(member) {
-			continue
-		}
-		station, ok := r.resolve(route.ID, member.Ref)
+	for _, nodeID := range r.routeStopIDs(route) {
+		station, ok := r.resolve(route.ID, nodeID)
 		if ok && !seen[station.osmID] {
 			seen[station.osmID] = true
 			ordered = append(ordered, station)
 		}
 	}
 	return ordered
+}
+
+func (r *stationResolver) routeStopIDs(route element) []int64 {
+	ids := make([]int64, 0)
+	for _, member := range route.Members {
+		if member.Type == "node" && (member.Role == "" || member.Role == "stop" || member.Role == "stop_entry_only" || member.Role == "stop_exit_only") {
+			ids = append(ids, member.Ref)
+		}
+		if member.Type == "way" {
+			ids = append(ids, r.ways[member.Ref]...)
+		}
+	}
+	return ids
 }

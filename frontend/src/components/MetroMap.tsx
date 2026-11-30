@@ -7,6 +7,7 @@ import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
 import { GeographicMetroMap } from './GeographicMetroMap'
+import { getVisibleLineEdges } from './metroEdges'
 
 type MetroMapProps = {
   schema: MetroSchema
@@ -115,18 +116,14 @@ export function MetroMap({ schema }: MetroMapProps) {
       radius: 2,
     }))
 
-    const lineSegments = schema.lines.flatMap((line) => {
-      const points = line.stations
-        .map((id) => stationById.get(id))
-        .filter((station): station is Station => station !== undefined)
-
-      return points.slice(1).map((point, index) => ({
-        x1: points[index].x,
-        y1: points[index].y,
-        x2: point.x,
-        y2: point.y,
+    const lineSegments = schema.lines.flatMap((line) =>
+      getVisibleLineEdges(line, stationById).map(([from, to]) => ({
+        x1: from.x,
+        y1: from.y,
+        x2: to.x,
+        y2: to.y,
       }))
-    })
+    )
 
     const result = arrangeLabels(
       labels,
@@ -214,14 +211,12 @@ export function MetroMap({ schema }: MetroMapProps) {
         )}
         <g transform={coordinateTransform}>
         {schema.lines.map((line) => {
-          const stations = line.stations
-            .map((stationId) => stationById.get(stationId))
-            .filter((station): station is Station => station !== undefined)
+          const edges = getVisibleLineEdges(line, stationById)
 
           return (
-            <polyline
+            <path
               key={line.id}
-              points={stations.map(({ x, y }) => `${x},${y}`).join(' ')}
+              d={edges.map(([from, to]) => `M ${from.x},${from.y} L ${to.x},${to.y}`).join(' ')}
               fill="none"
               stroke={line.color}
               strokeLinecap="round"

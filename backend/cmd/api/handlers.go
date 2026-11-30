@@ -139,6 +139,24 @@ func (app application) previewImportHandler(w http.ResponseWriter, r *http.Reque
 		})
 		return
 	}
+	if name != "" && schemaNeedsEdges(schema) {
+		enrichCtx, cancel := context.WithTimeout(r.Context(), 125*time.Second)
+		enriched, enrichErr := overpass.EnrichContentEdges(enrichCtx, name, schema)
+		cancel()
+		if enrichErr != nil {
+			// A normalized file remains importable when OSM is temporarily down.
+			// The frontend has a legacy fallback for schemas without edges.
+			log.Printf("enrich uploaded schema %q with OSM routes: %v", name, enrichErr)
+		} else {
+			schema = enriched
+		}
+	}
+	if err := schema.Validate(); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "Схема с маршрутами OSM содержит некорректные связи",
+		})
+		return
+	}
 	if len(schema.Stations) == 0 || len(schema.Lines) == 0 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{
 			"error": "Файл не содержит непустую схему метро",
@@ -159,6 +177,15 @@ func (app application) previewImportHandler(w http.ResponseWriter, r *http.Reque
 		"linesCount":    len(schema.Lines),
 		"schema":        schema,
 	})
+}
+
+func schemaNeedsEdges(schema domain.MetroContent) bool {
+	for _, line := range schema.Lines {
+		if len(line.Stations) >= 2 && len(line.Edges) == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func (app application) createCityHandler(w http.ResponseWriter, r *http.Request) {

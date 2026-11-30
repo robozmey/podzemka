@@ -61,7 +61,7 @@ export async function previewCityFile(
   formData.append('name', name)
   formData.append('file', file)
   const timeout = new AbortController()
-  const timeoutId = window.setTimeout(() => timeout.abort(), 60_000)
+  const timeoutId = window.setTimeout(() => timeout.abort(), 180_000)
   if (signal) signal.addEventListener('abort', () => timeout.abort(), { once: true })
   try {
     const response = await fetch('/api/cities/preview-import', {

@@ -292,13 +292,15 @@ area(%d)->.city;
     ["disused"!~".*"]
     ["abandoned"!~".*"]
     (area.city);
-  relation
-    ["type"="route"]
-    ["route"~"^(subway|light_rail)$"]
-    (area.city);
+  relation["type"="route"]["route"="subway"](area.city)->.routes;
+  relation["type"="route_master"]["route_master"="subway"](area.city)->.masters;
+  node(r.routes)->.routeNodes;
+  way(r.routes)->.routeWays;
+  node(r.routeWays)->.wayNodes;
+  relation["public_transport"="stop_area"](area.city)->.stopAreas;
+  node(r.stopAreas)["railway"="station"]->.areaStations;
+  (.stations; .routes; .masters; .routeNodes; .routeWays; .wayNodes; .stopAreas; .areaStations;);
 );
-out body;
->;
 out body;
 `, areaID)
 }

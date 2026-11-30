@@ -219,7 +219,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
               />
             </label>
             <button type="submit" disabled={busy || !importFile}>
-              {busy ? 'Проверка файла…' : 'Проверить JSON-файл'}
+              {busy ? 'Проверка файла и маршрутов OSM… это может занять до 3 минут' : 'Проверить JSON-файл'}
             </button>
           </form>
           {preview && (

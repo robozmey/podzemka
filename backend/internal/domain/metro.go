@@ -23,7 +23,7 @@ type MetroLine struct {
 	Name     string `json:"name"`
 	Color    string `json:"color"`
 	Stations []int  `json:"stations"`
-	// Nil means connectivity has not been provided (including legacy schemas).
+	// Edges contains actual neighboring station connections from OSM.
 	Edges [][2]int `json:"edges"`
 }
 

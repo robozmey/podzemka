@@ -12,6 +12,7 @@ import 'leaflet/dist/leaflet.css'
 
 import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
+import { getVisibleLineEdges } from './metroEdges'
 
 type GeographicMetroMapProps = {
   schema: MetroSchema
@@ -58,22 +59,15 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
         <FitMapToStations stations={visibleStations} />
 
         {schema.lines.map((line) => {
-          const points = line.stations
-            .map((id) => stationById.get(id))
-            .filter((station): station is Station => (
-              station !== undefined
-              && Number.isFinite(station.lat)
-              && Number.isFinite(station.lon)
-            ))
-            .map((station) => [station.lat!, station.lon!] as [number, number])
+          const edges = getVisibleLineEdges(line, stationById)
 
-          return (
-            <Polyline
-              key={line.id}
-              positions={points}
+          return edges.map(([from, to], index) => (
+              <Polyline
+              key={`${line.id}-${index}`}
+              positions={[[from.lat!, from.lon!], [to.lat!, to.lon!]]}
               pathOptions={{ color: line.color, weight: 5, opacity: 0.9 }}
             />
-          )
+          ))
         })}
 
         {visibleStations

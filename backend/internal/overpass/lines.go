@@ -132,11 +132,8 @@ func (line *importedLine) addEdge(from, to importedStation) {
 func (line *importedLine) addRoute(route element, resolver *stationResolver) {
 	var previous importedStation
 	havePrevious := false
-	for _, member := range route.Members {
-		if !isRouteStop(member) {
-			continue
-		}
-		station, ok := resolver.resolve(route.ID, member.Ref)
+	for _, nodeID := range resolver.routeStopIDs(route) {
+		station, ok := resolver.resolve(route.ID, nodeID)
 		if !ok {
 			// resolve logs the missing/ambiguous stop. Do not invent a link
 			// across it, or connect endpoints of separate route variants.
