@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/robozmey/podzemka/backend/internal/domain"
+	"github.com/robozmey/podzemka/backend/internal/importer"
 	"github.com/robozmey/podzemka/backend/internal/overpass"
 	"github.com/robozmey/podzemka/backend/internal/repository"
 )
@@ -117,9 +118,6 @@ func (app application) previewImportHandler(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Не удалось прочитать JSON-файл"})
 		return
 	}
-	// PowerShell and some Windows editors may save UTF-8 JSON with a BOM.
-	// encoding/json does not accept the BOM as the first byte, although it is
-	// harmless for a JSON import, so remove it before parsing.
 	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
 
 	var schema domain.MetroContent
@@ -133,28 +131,12 @@ func (app application) previewImportHandler(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	if err := schema.Validate(); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "Парсер сформировал некорректную схему",
-		})
-		return
-	}
-	if name != "" && schemaNeedsEdges(schema) {
-		enrichCtx, cancel := context.WithTimeout(r.Context(), 125*time.Second)
-		enriched, enrichErr := overpass.EnrichContentEdges(enrichCtx, name, schema)
-		cancel()
-		if enrichErr != nil {
-			// A normalized file remains importable when OSM is temporarily down.
-			// The frontend has a legacy fallback for schemas without edges.
-			log.Printf("enrich uploaded schema %q with OSM routes: %v", name, enrichErr)
-		} else {
-			schema = enriched
-		}
-	}
-	if err := schema.Validate(); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{
-			"error": "Схема с маршрутами OSM содержит некорректные связи",
-		})
+	enrichCtx, cancel := context.WithTimeout(r.Context(), 160*time.Second)
+	schema, err = importer.PrepareWith(enrichCtx, name, schema, app.routeEnricher())
+	cancel()
+	if err != nil {
+		log.Printf("prepare uploaded schema %q: %v", name, err)
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Не удалось восстановить связи станций по маршрутам OSM: " + err.Error()})
 		return
 	}
 	if len(schema.Stations) == 0 || len(schema.Lines) == 0 {
@@ -177,15 +159,6 @@ func (app application) previewImportHandler(w http.ResponseWriter, r *http.Reque
 		"linesCount":    len(schema.Lines),
 		"schema":        schema,
 	})
-}
-
-func schemaNeedsEdges(schema domain.MetroContent) bool {
-	for _, line := range schema.Lines {
-		if len(line.Stations) >= 2 && len(line.Edges) == 0 {
-			return true
-		}
-	}
-	return false
 }
 
 func (app application) createCityHandler(w http.ResponseWriter, r *http.Request) {
@@ -237,7 +210,7 @@ func (app application) createCityHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 160*time.Second)
 	defer cancel()
 
 	nameExists, err := app.repo.CityExistsByName(ctx, request.Name)
@@ -270,6 +243,11 @@ func (app application) createCityHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	content, err = importer.PrepareWith(ctx, request.Name, content, app.routeEnricher())
+	if err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Не удалось восстановить связи станций по маршрутам OSM: " + err.Error()})
+		return
+	}
 	schema := domain.MetroSchema{
 		City: domain.City{
 			Name: request.Name,

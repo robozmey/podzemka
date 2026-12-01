@@ -25,6 +25,7 @@ var ErrNoStations = errors.New("в выгрузке не найдены узлы
 
 type response struct {
 	Elements []element `json:"elements"`
+	Remark   string    `json:"remark,omitempty"`
 }
 
 type rawElement = element
@@ -46,12 +47,13 @@ type relationMember struct {
 }
 
 type importedStation struct {
-	osmID int64
-	name  string
-	lat   float64
-	lon   float64
-	year  int
-	color string
+	osmID   int64
+	name    string
+	lat     float64
+	lon     float64
+	year    int
+	color   string
+	aliases []string
 }
 
 var lineColors = []struct {
@@ -66,7 +68,6 @@ var lineColors = []struct {
 	{name: "Коричневая", color: "#795548"},
 }
 
-// Parse converts a raw Overpass JSON export into a metro schema content object.
 func Parse(input io.Reader, width, height float64) (domain.MetroContent, error) {
 	if width <= 2*mapMargin || height <= 2*mapMargin {
 		return domain.MetroContent{}, errors.New("ширина и высота должны быть больше двойного отступа")
@@ -112,8 +113,6 @@ func parseElements(input io.Reader) (response, error) {
 
 	var data response
 	if err := json.Unmarshal(payload, &data); err != nil {
-		// Some exports contain comma-separated nodes without the enclosing
-		// {"elements": [...]} object and may have trailing commas.
 		cleanPayload := removeTrailingCommas(bytes.TrimSpace(payload))
 		var rawElements []rawElement
 		wrapped := append(append([]byte{'['}, cleanPayload...), ']')
@@ -131,12 +130,12 @@ func parseStations(elements []element) []importedStation {
 		if item.Type != "node" || item.ID == 0 || item.Lat < -90 || item.Lat > 90 || item.Lon < -180 || item.Lon > 180 {
 			continue
 		}
+		if item.Tags["construction"] != "" || item.Tags["proposed"] != "" || item.Tags["disused"] != "" || item.Tags["abandoned"] != "" {
+			continue
+		}
 		if item.Tags["station"] != "subway" && item.Tags["subway"] != "yes" {
 			continue
 		}
-		// Route stop positions and platforms describe service points, not
-		// additional passenger stations. Keep supporting station-only exports
-		// that omit railway=station.
 		if railway := item.Tags["railway"]; railway != "" && railway != "station" {
 			continue
 		}
@@ -151,15 +150,17 @@ func parseStations(elements []element) []importedStation {
 			continue
 		}
 		unique[item.ID] = importedStation{
-			osmID: item.ID,
-			name:  name,
-			lat:   item.Lat,
-			lon:   item.Lon,
-			year:  parseYear(item.Tags["start_date"]),
-			color: normalizeColor(item.Tags["colour"]),
+			osmID:   item.ID,
+			name:    name,
+			lat:     item.Lat,
+			lon:     item.Lon,
+			year:    parseYear(item.Tags["start_date"]),
+			color:   normalizeColor(item.Tags["colour"]),
+			aliases: stationAliases(item.Tags),
 		}
 	}
 
+	addStopAreaStations(unique, elements)
 	stations := make([]importedStation, 0, len(unique))
 	for _, station := range unique {
 		stations = append(stations, station)
@@ -264,6 +265,7 @@ func buildSchemaWithRoutes(
 			ID: stationID, Name: station.name,
 			X: int(x + 0.5), Y: int(y + 0.5), Year: station.year,
 			Latitude: &latitude, Longitude: &longitude,
+			Aliases: station.aliases,
 		})
 
 		stationIDsByOSMID[station.osmID] = stationID
@@ -291,7 +293,7 @@ func buildSchemaWithRoutes(
 			}
 		}
 		out.Lines = append(out.Lines, domain.MetroLine{
-			ID: len(out.Lines) + 1, Name: line.name, Color: line.color, Stations: stationIDs, Edges: edges,
+			ID: len(out.Lines) + 1, Ref: line.ref, Name: line.name, Color: line.color, Stations: stationIDs, Edges: edges,
 		})
 	}
 

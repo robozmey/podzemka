@@ -11,16 +11,17 @@ import { getVisibleLineEdges } from './metroEdges'
 
 type MetroMapProps = {
   schema: MetroSchema
+  historyEnabled: boolean
+  viewMode: 'schematic' | 'geographic'
 }
 
-export function MetroMap({ schema }: MetroMapProps) {
+export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
   const [selectedYear, setSelectedYear] = useState(
     range.end,
   )
-  const [viewMode, setViewMode] = useState<'schematic' | 'geographic'>('geographic')
   const svgRef = useRef<SVGSVGElement>(null)
   const [labelPlacements, setLabelPlacements] = useState<LabelPlacement[]>([])
 
@@ -30,10 +31,10 @@ export function MetroMap({ schema }: MetroMapProps) {
   }, [schema])
 
 
-  const year = Math.max(
+  const year = historyEnabled ? Math.max(
     range.start,
     Math.min(range.end, selectedYear),
-  )
+  ) : range.end
 
   const visibleStations = schema.stations.filter(
     (station) => station.year == null || station.year <= year,
@@ -141,37 +142,7 @@ export function MetroMap({ schema }: MetroMapProps) {
     ]),
   )
   return (
-    <div className="metro-map-layout">
-      {timeline.hasYears && (
-        <YearTimeline
-          timeline={timeline}
-          year={year}
-          onYearChange={(nextYear: number) => {
-            setSelectedYear(nextYear)
-            setHoveredStation(null)
-          }}
-        />
-      )}
-
-      {hasGeographicCoordinates && (
-        <div className="metro-map__view-switcher" role="group" aria-label="Режим отображения карты">
-          <button
-            type="button"
-            className={viewMode === 'geographic' ? 'is-active' : ''}
-            onClick={() => setViewMode('geographic')}
-          >
-            Географическая карта
-          </button>
-          <button
-            type="button"
-            className={viewMode === 'schematic' ? 'is-active' : ''}
-            onClick={() => setViewMode('schematic')}
-          >
-            Схема метро
-          </button>
-        </div>
-      )}
-
+    <div className={`metro-map-layout${historyEnabled ? ' metro-map-layout--history' : ''}`}>
       {hasGeographicCoordinates && viewMode === 'geographic' && (
         <GeographicMetroMap
           schema={schema}
@@ -274,6 +245,14 @@ export function MetroMap({ schema }: MetroMapProps) {
         )}
         </g>
       </svg>
+      {historyEnabled && <YearTimeline
+        key={schema.city.slug}
+        timeline={timeline}
+        year={year}
+        enabled={historyEnabled}
+        onYearChange={setSelectedYear}
+        knownYears={schema.stations.filter((station) => station.year != null).length}
+      />}
     </div>
   )
 }

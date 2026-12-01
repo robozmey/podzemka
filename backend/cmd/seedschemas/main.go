@@ -2,22 +2,18 @@ package main
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"log"
 	"time"
+
+	"github.com/robozmey/podzemka/backend/data"
 
 	"github.com/robozmey/podzemka/backend/internal/domain"
 	"github.com/robozmey/podzemka/backend/internal/repository"
 )
 
-//go:embed data/*-stations.json
-var schemaData embed.FS
-
 var cities = []domain.City{
 	{ID: 1, Name: "Санкт-Петербург", Slug: "saint-petersburg"},
-	{ID: 2, Name: "Москва", Slug: "moscow"},
-	{ID: 3, Name: "Красноярск", Slug: "krasnoyarsk"},
 }
 
 func main() {
@@ -41,13 +37,12 @@ func main() {
 }
 
 func loadSchema(city domain.City) domain.MetroSchema {
-	data, err := schemaData.ReadFile("data/" + city.Slug + "-stations.json")
-	if err != nil {
-		log.Fatalf("read %s station data: %v", city.Slug, err)
+	if city.Slug != "saint-petersburg" {
+		log.Fatalf("unknown seed city: %s", city.Slug)
 	}
 
 	var schema domain.MetroSchema
-	if err := json.Unmarshal(data, &schema); err != nil {
+	if err := json.Unmarshal(data.SaintPetersburg, &schema); err != nil {
 		log.Fatalf("parse %s station data: %v", city.Slug, err)
 	}
 

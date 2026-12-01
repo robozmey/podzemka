@@ -2,6 +2,7 @@ package overpass
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -38,7 +39,7 @@ func TestFetchCityUsesOSMAreaAndKeepsCoordinates(t *testing.T) {
 				`node(r.routes)->.routeNodes;`,
 				`relation(bn.stationNodes)["public_transport"="stop_area"]->.stopAreas;`,
 				`node(r.stopAreas)["railway"="station"]->.areaStations;`,
-				`(.stations; .routes; .masters; .routeNodes; .routeWays; .wayNodes; .stopAreas; .areaStations;);`,
+				`(.stations; .routes; .masters; .routeNodes; .routeWays; .wayStops; .stopAreas; .areaStations; .nearbyStations;);`,
 			} {
 				if !strings.Contains(query, required) {
 					t.Errorf("station query missing %q", required)
@@ -81,6 +82,57 @@ func TestFindCityAreaAcceptsNominatimCityResult(t *testing.T) {
 	if areaID != 3_600_000_987 {
 		t.Fatalf("area ID=%d, want %d", areaID, 3_600_000_987)
 	}
+}
+
+func TestFetchCityUsesBoundsWhenAreaRequestFails(t *testing.T) {
+	forward := subwayRoute(20, "1", 1, 2, 3)
+	reverse := subwayRoute(21, "1", 3, 5, 1)
+	forward.Tags["network"], reverse.Tags["network"] = "Metro de São Bento", "São Bento Metro"
+	forward.Tags["network:wikidata"], reverse.Tags["network:wikidata"] = "Q123", "Q123"
+	neighbor := subwayRoute(22, "1", 6, 7)
+	neighbor.Tags["network"], neighbor.Tags["network:wikidata"] = "Metro de Bento", "Q456"
+	elements := []element{
+		stationNode(1, "A", 37, "1980"), stationNode(2, "B", 37.01, "1980"),
+		stationNode(3, "C", 37.2, "1980"), stationNode(5, "B", 37.0101, "1980"),
+		stationNode(6, "D", 37.03, "1980"), stationNode(7, "E", 37.04, "1980"),
+		forward, reverse, neighbor,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/search" {
+			if r.URL.Query().Get("namedetails") != "1" {
+				t.Error("geocoder request must ask for local names")
+			}
+			_, _ = io.WriteString(w, `[{"osm_type":"relation","osm_id":42,"category":"boundary","type":"administrative","name":"Сан-Бенту","namedetails":{"name:pt":"São Bento"},"boundingbox":["54.9","55.1","36.9","37.1"]}]`)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
+		query := r.Form.Get("data")
+		if strings.Contains(query, "area(3600000042)") {
+			http.Error(w, "gateway timeout", http.StatusGatewayTimeout)
+			return
+		}
+		if !strings.Contains(query, "54.9000000,36.9000000,55.1000000,37.1000000") {
+			t.Errorf("unexpected fallback query: %s", query)
+		}
+		_ = json.NewEncoder(w).Encode(response{Elements: elements})
+	}))
+	defer server.Close()
+	t.Setenv("OSM_CACHE_DIR", "")
+	content, err := fetchCityWithFallbacks(context.Background(), "Сан-Бенту", server.Client(), []string{server.URL + "/search"}, []string{server.URL + "/interpreter"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(content.Stations) != 3 || len(content.Lines) != 1 || len(content.Lines[0].Edges) != 2 {
+		t.Fatalf("expected a bounded result with a single station per stop, got %+v", content)
+	}
+	for _, station := range content.Stations {
+		if station.Name == "C" && *station.Longitude > 37.1 {
+			return
+		}
+	}
+	t.Fatal("selected route was cut at the bounding box")
 }
 
 func TestFetchCityFallsBackToNextOSMEndpoints(t *testing.T) {

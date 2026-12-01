@@ -8,6 +8,7 @@ import (
 
 type importedLine struct {
 	name       string
+	ref        string
 	color      string
 	stations   []importedStation
 	routes     []element
@@ -16,8 +17,6 @@ type importedLine struct {
 	edgeSet    map[[2]int64]bool
 }
 
-// collectLines uses route membership as the source of line composition. Exports
-// without subway routes retain support for the older, station-only format.
 func collectLines(stations []importedStation, elements []element, resolver *stationResolver) []importedLine {
 	var routes, masters []element
 	for _, item := range elements {
@@ -53,18 +52,22 @@ func collectLines(stations []importedStation, elements []element, resolver *stat
 
 		line := groups[key]
 		if line == nil {
-			// An empty slice means routes were processed but no edges were
-			// resolved. Nil is reserved for older station-only exports.
 			line = &importedLine{edges: make([][2]int64, 0)}
 			groups[key] = line
 		}
 		if line.name == "" {
 			line.name = relationName(route)
 		}
+		if line.ref == "" {
+			line.ref = strings.TrimSpace(route.Tags["ref"])
+		}
 		if line.color == "" {
 			line.color = normalizeColor(route.Tags["colour"])
 		}
 		if hasMaster {
+			if ref := strings.TrimSpace(master.Tags["ref"]); ref != "" {
+				line.ref = ref
+			}
 			if name := relationName(master); name != "" {
 				line.name = name
 			}
@@ -135,8 +138,6 @@ func (line *importedLine) addRoute(route element, resolver *stationResolver) {
 	for _, nodeID := range resolver.routeStopIDs(route) {
 		station, ok := resolver.resolve(route.ID, nodeID)
 		if !ok {
-			// resolve logs the missing/ambiguous stop. Do not invent a link
-			// across it, or connect endpoints of separate route variants.
 			havePrevious = false
 			continue
 		}
@@ -144,8 +145,6 @@ func (line *importedLine) addRoute(route element, resolver *stationResolver) {
 		if havePrevious {
 			line.addEdge(previous, station)
 		}
-		// Keep repeated visits until edges have been built: the last visit
-		// to the first station is what closes a circular route.
 		previous, havePrevious = station, true
 	}
 }
@@ -183,13 +182,16 @@ func stationOnlyLines(stations []importedStation) []importedLine {
 	return lines
 }
 
-// A missing ref must not merge unrelated routes merely because colors match.
 func routeLineKey(route, master element) string {
 	if master.ID != 0 {
 		return fmt.Sprintf("master:%d", master.ID)
 	}
 	if ref := strings.TrimSpace(route.Tags["ref"]); ref != "" {
-		return "ref:" + strings.TrimSpace(route.Tags["network"]) + ":" + ref
+		network := strings.TrimSpace(route.Tags["network"])
+		if id := strings.TrimSpace(route.Tags["network:wikidata"]); wikidataID.MatchString(id) {
+			network = id
+		}
+		return "ref:" + network + ":" + ref
 	}
 	return fmt.Sprintf("route:%d", route.ID)
 }

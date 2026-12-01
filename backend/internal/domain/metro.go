@@ -16,14 +16,15 @@ type Station struct {
 	Year        int      `json:"year,omitempty"`
 	Latitude    *float64 `json:"lat,omitempty"`
 	Longitude   *float64 `json:"lon,omitempty"`
+	Aliases []string `json:"-"`
 }
 
 type MetroLine struct {
 	ID       int    `json:"id"`
+	Ref      string `json:"ref,omitempty"`
 	Name     string `json:"name"`
 	Color    string `json:"color"`
 	Stations []int  `json:"stations"`
-	// Edges contains actual neighboring station connections from OSM.
 	Edges [][2]int `json:"edges"`
 }
 

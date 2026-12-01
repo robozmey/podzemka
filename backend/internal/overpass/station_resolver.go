@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// Only a unique same-name station within this radius may be used when OSM
-// does not supply an explicit stop_area association.
 const stationMatchRadiusMeters = 300.0
 
 type routeStopKey struct {
@@ -28,8 +26,6 @@ type stationResolver struct {
 	linked       map[int64]map[int64]bool
 	lineKeys     map[int64]string
 	lineStations map[string]map[int64]bool
-	// Matches are scoped to a line's route: an ambiguous interchange must not
-	// inherit a station chosen for a different line.
 	matches map[routeStopKey]stationMatch
 }
 
@@ -72,6 +68,9 @@ func newStationResolver(stations []importedStation, elements []element) *station
 			continue
 		}
 		var stationIDs []int64
+		if _, ok := r.byID[-area.ID]; ok {
+			stationIDs = append(stationIDs, -area.ID)
+		}
 		for _, member := range area.Members {
 			if _, ok := r.byID[member.Ref]; member.Type == "node" && ok {
 				stationIDs = append(stationIDs, member.Ref)
@@ -89,8 +88,6 @@ func newStationResolver(stations []importedStation, elements []element) *station
 			}
 		}
 	}
-	// Explicit station memberships from either direction provide line context
-	// for resolving same-name stations at an interchange.
 	for _, route := range elements {
 		if route.Type != "relation" || route.Tags["route"] != "subway" {
 			continue
@@ -148,7 +145,7 @@ func (r *stationResolver) match(routeID, nodeID int64) (importedStation, bool) {
 	if !exists {
 		return importedStation{}, false
 	}
-	name := stationNameKey(relationName(node))
+	names := stopNameKeys(node.Tags)
 	var candidates []importedStation
 	for _, station := range r.stations {
 		if len(linked) > 0 {
@@ -156,7 +153,7 @@ func (r *stationResolver) match(routeID, nodeID int64) (importedStation, bool) {
 				continue
 			}
 		} else {
-			if name == "" || stationNameKey(station.name) != name {
+			if !sharesStationName(names, station) {
 				continue
 			}
 			point := importedStation{lat: node.Lat, lon: node.Lon}
@@ -170,8 +167,6 @@ func (r *stationResolver) match(routeID, nodeID int64) (importedStation, bool) {
 	if len(candidates) == 1 {
 		return candidates[0], true
 	}
-	// Never pick the nearest of several plausible stations on different lines.
-	// Only explicit membership of this line may disambiguate them.
 	var anchored []importedStation
 	for _, station := range candidates {
 		if r.lineStations[r.lineKeys[routeID]][station.osmID] {
@@ -186,6 +181,78 @@ func (r *stationResolver) match(routeID, nodeID int64) (importedStation, bool) {
 
 func stationNameKey(name string) string {
 	return strings.ToLower(strings.Join(strings.Fields(name), " "))
+}
+
+func stopNameKeys(tags map[string]string) map[string]bool {
+	names := make(map[string]bool)
+	for _, value := range stationAliases(tags) {
+		for _, name := range strings.Split(value, ";") {
+			if normalized := stationNameKey(name); normalized != "" {
+				names[normalized] = true
+			}
+		}
+	}
+	return names
+}
+
+func stationAliases(tags map[string]string) []string {
+	var names []string
+	for _, key := range []string{"name", "official_name", "alt_name", "int_name"} {
+		names = append(names, localizedNames(tags, key)...)
+	}
+	return names
+}
+
+func addStopAreaStations(stations map[int64]importedStation, elements []element) {
+	nodes := make(map[int64]element)
+	for _, e := range elements {
+		if e.Type == "node" {
+			nodes[e.ID] = e
+		}
+	}
+	for _, area := range elements {
+		if area.Type != "relation" || area.Tags["public_transport"] != "stop_area" {
+			continue
+		}
+		var stops []element
+		hasStation := false
+		for _, member := range area.Members {
+			if member.Type != "node" {
+				continue
+			}
+			if _, ok := stations[member.Ref]; ok {
+				hasStation = true
+			}
+			node, ok := nodes[member.Ref]
+			if ok && node.Tags["subway"] == "yes" && (node.Tags["public_transport"] == "stop_position" || node.Tags["railway"] == "stop") {
+				stops = append(stops, node)
+			}
+		}
+		if hasStation || len(stops) == 0 {
+			continue
+		}
+		name := firstStationName(area.Tags, "name:ru", "name:en", "int_name", "name")
+		if name == "" {
+			continue
+		}
+		station := importedStation{osmID: -area.ID, name: name, aliases: stationAliases(area.Tags), year: parseYear(area.Tags["start_date"])}
+		for _, stop := range stops {
+			station.lat += stop.Lat / float64(len(stops))
+			station.lon += stop.Lon / float64(len(stops))
+		}
+		stations[station.osmID] = station
+	}
+}
+
+func sharesStationName(names map[string]bool, station importedStation) bool {
+	for _, value := range append([]string{station.name}, station.aliases...) {
+		for _, name := range strings.Split(value, ";") {
+			if names[stationNameKey(name)] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (r *stationResolver) routeStations(route element) []importedStation {
@@ -207,8 +274,22 @@ func (r *stationResolver) routeStopIDs(route element) []int64 {
 		if member.Type == "node" && (member.Role == "" || member.Role == "stop" || member.Role == "stop_entry_only" || member.Role == "stop_exit_only") {
 			ids = append(ids, member.Ref)
 		}
-		if member.Type == "way" {
-			ids = append(ids, r.ways[member.Ref]...)
+	}
+	if len(ids) > 0 {
+		return ids
+	}
+	for _, member := range route.Members {
+		if member.Type != "way" || strings.HasPrefix(member.Role, "platform") {
+			continue
+		}
+		for _, id := range r.ways[member.Ref] {
+			node := r.nodes[id]
+			_, station := r.byID[id]
+			if station || len(r.linked[id]) > 0 || node.Tags["public_transport"] == "stop_position" || node.Tags["railway"] == "stop" || node.Tags["railway"] == "station" {
+				if len(ids) == 0 || ids[len(ids)-1] != id {
+					ids = append(ids, id)
+				}
+			}
 		}
 	}
 	return ids
