@@ -24,12 +24,19 @@ func TestParseBuildsEdgesFromEachRoute(t *testing.T) {
 		{Type: "way", Ref: 888},
 		{Type: "node", Ref: 30, Role: "stop_exit_only"},
 	}
+	trackBetweenStops := subwayRoute(90, "1", 10, 30)
+	trackBetweenStops.Members = []relationMember{{Type: "node", Ref: 10, Role: "stop"}, {Type: "way", Ref: 888}, {Type: "node", Ref: 30, Role: "stop"}}
 	for _, tc := range []struct {
 		name         string
 		routes       []element
 		wantEdges    []string
 		wantStations []string
 	}{
+		{
+			name:      "track geometry does not break explicit stop sequence",
+			routes:    []element{trackBetweenStops, {Type: "way", ID: 888, Nodes: []int64{10, 999, 998, 30}}},
+			wantEdges: []string{"A-B"}, wantStations: []string{"A", "B"},
+		},
 		{
 			name:      "route order overrides geographic proximity",
 			routes:    []element{subwayRoute(90, "1", 20, 10, 30)},
@@ -83,7 +90,6 @@ func TestParseBuildsEdgesFromEachRoute(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			// OSM IDs intentionally differ from output IDs, including their order.
 			elements := []element{
 				stationNode(10, "A", 37, "1980"), stationNode(30, "B", 37.01, "1980"),
 				stationNode(20, "C", 37.02, "1980"), stationNode(40, "D", 37.03, "1980"),

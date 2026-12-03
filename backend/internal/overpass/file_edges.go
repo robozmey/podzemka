@@ -4,110 +4,231 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"regexp"
+	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/robozmey/podzemka/backend/internal/domain"
+	"golang.org/x/text/unicode/norm"
 )
 
-// EnrichContentEdges obtains OSM routes for an already normalized schema and
-// maps the route connections back to the station IDs from the uploaded file.
-// Station names and years from the uploaded file are preserved.
 func EnrichContentEdges(ctx context.Context, cityName string, content domain.MetroContent) (domain.MetroContent, error) {
-	cityName = strings.TrimSpace(strings.SplitN(cityName, " (", 2)[0])
-	if cityName == "" {
-		return content, fmt.Errorf("не указано название города для поиска маршрутов")
+	if strings.TrimSpace(cityName) == "" {
+		return content, fmt.Errorf("city name is required")
+	}
+	if _, err := expectedLineRefs(content.Lines); err != nil {
+		return content, err
 	}
 	if !hasCoordinates(content.Stations) {
-		return content, fmt.Errorf("у станций нет координат для сопоставления маршрутов")
+		return content, fmt.Errorf("station coordinates are required for matching OSM routes")
 	}
-
-	routed, err := FetchCity(ctx, cityName)
+	routed, err := fetchUploadedRoutes(ctx, content)
 	if err != nil {
 		return content, err
 	}
-	stationMap := matchStations(content.Stations, routed.Stations)
-	if len(stationMap) == 0 {
-		return content, fmt.Errorf("не удалось сопоставить станции с OSM")
-	}
+	return enrichFromRoutes(content, routed)
+}
 
-	result := content
-	result.Lines = append([]domain.MetroLine(nil), content.Lines...)
-	usedLines := make(map[int]bool)
-	for index := range result.Lines {
-		if len(result.Lines[index].Edges) > 0 {
-			continue
+var legacyRef = regexp.MustCompile(`(?i)^(?:[a-z]{0,2}[0-9]{1,2}[a-z]?|[a-z]{1,2})$`)
+var refSeparator = regexp.MustCompile(`(?i)\s*(?:/|&|,|\band\b)\s*`)
+var lineWord = regexp.MustCompile(`(?i)\blines?\b`)
+
+func expectedLineRefs(lines []domain.MetroLine) (map[string][]int, error) {
+	sets := make(map[string]map[int]bool)
+	for _, line := range lines {
+		label := strings.TrimSpace(line.Ref)
+		explicit := label != ""
+		if label == "" {
+			label = strings.SplitN(line.Name, " (", 2)[0]
+			if i := strings.LastIndex(label, " - "); i >= 0 {
+				label = label[i+3:]
+			}
+			label = strings.TrimSpace(lineWord.ReplaceAllString(label, ""))
 		}
-		bestRoute := -1
-		bestScore := 0
-		for routeIndex, routeLine := range routed.Lines {
-			if usedLines[routeIndex] {
+		parts := refSeparator.Split(label, -1)
+		for _, part := range parts {
+			ref := strings.ToUpper(strings.TrimSpace(part))
+			if ref == "" || (!explicit && !legacyRef.MatchString(ref)) {
+				return nil, fmt.Errorf("line %d (%s): explicit ref is required; cannot infer line identity", line.ID, line.Name)
+			}
+			if sets[ref] == nil {
+				sets[ref] = make(map[int]bool)
+			}
+			for _, id := range line.Stations {
+				sets[ref][id] = true
+			}
+		}
+	}
+	result := make(map[string][]int)
+	for ref, ids := range sets {
+		for id := range ids {
+			result[ref] = append(result[ref], id)
+		}
+		sort.Ints(result[ref])
+	}
+	return result, nil
+}
+
+func enrichFromRoutes(content, routed domain.MetroContent) (domain.MetroContent, error) {
+	expected, err := expectedLineRefs(content.Lines)
+	if err != nil {
+		return content, err
+	}
+	refs := make([]string, 0, len(expected))
+	for ref := range expected {
+		refs = append(refs, ref)
+	}
+	sort.Strings(refs)
+	result := content
+	result.Lines = make([]domain.MetroLine, 0, len(refs))
+	for _, ref := range refs {
+		var routes []domain.MetroLine
+		for _, route := range routed.Lines {
+			if strings.EqualFold(strings.TrimSpace(route.Ref), ref) {
+				routes = append(routes, route)
+			}
+		}
+		if len(routes) != 1 {
+			return content, fmt.Errorf("line %s: expected exactly one matching subway line, found %d", ref, len(routes))
+		}
+		route := routes[0]
+		allowed := make(map[int]bool)
+		for _, id := range expected[ref] {
+			allowed[id] = true
+		}
+		var uploaded, candidates []domain.Station
+		for _, s := range content.Stations {
+			if allowed[s.ID] {
+				uploaded = append(uploaded, s)
+			}
+		}
+		routeIDs := make(map[int]bool)
+		for _, id := range route.Stations {
+			routeIDs[id] = true
+		}
+		for _, s := range routed.Stations {
+			if routeIDs[s.ID] {
+				candidates = append(candidates, s)
+			}
+		}
+		mapping, err := matchStations(uploaded, candidates)
+		if err != nil {
+			return content, fmt.Errorf("line %s: %w", ref, err)
+		}
+		matched := make(map[int]bool)
+		for _, id := range mapping {
+			matched[id] = true
+		}
+		var missing []string
+		for _, s := range uploaded {
+			if !matched[s.ID] {
+				missing = append(missing, fmt.Sprintf("%d %s", s.ID, s.Name))
+			}
+		}
+		if len(missing) > 0 {
+			return content, fmt.Errorf("line %s: stations could not be matched by name and location: %s", ref, strings.Join(missing, "; "))
+		}
+		edges := make([][2]int, 0)
+		seen := make(map[[2]int]bool)
+		for _, edge := range route.Edges {
+			from, fromOK := mapping[edge[0]]
+			to, toOK := mapping[edge[1]]
+			if !fromOK || !toOK || from == to {
 				continue
 			}
-			score := lineOverlap(result.Lines[index].Stations, routeLine.Stations, stationMap)
-			if score > bestScore {
-				bestScore, bestRoute = score, routeIndex
+			if from > to {
+				from, to = to, from
+			}
+			pair := [2]int{from, to}
+			if !seen[pair] {
+				seen[pair] = true
+				edges = append(edges, pair)
 			}
 		}
-		if bestRoute < 0 {
-			continue
-		}
-		mappedEdges := make([][2]int, 0, len(routed.Lines[bestRoute].Edges))
-		for _, edge := range routed.Lines[bestRoute].Edges {
-			from, fromOK := stationMap[int64(edge[0])]
-			to, toOK := stationMap[int64(edge[1])]
-			if fromOK && toOK && from != to {
-				mappedEdges = append(mappedEdges, [2]int{from, to})
-			}
-		}
-		if len(mappedEdges) > 0 {
-			result.Lines[index].Edges = mappedEdges
-			usedLines[bestRoute] = true
-		}
+		result.Lines = append(result.Lines, domain.MetroLine{ID: len(result.Lines) + 1, Ref: ref, Name: route.Name, Color: route.Color, Stations: expected[ref], Edges: edges})
+	}
+	if err := result.Validate(); err != nil {
+		return content, err
+	}
+	if err := result.ValidateConnections(); err != nil {
+		return content, fmt.Errorf("incomplete subway topology: %w", err)
 	}
 	return result, nil
 }
 
 func hasCoordinates(stations []domain.Station) bool {
-	return len(stations) > 0 && stations[0].Latitude != nil && stations[0].Longitude != nil
+	for _, s := range stations {
+		if s.Latitude != nil && s.Longitude != nil {
+			return true
+		}
+	}
+	return false
 }
 
-func matchStations(uploaded, routed []domain.Station) map[int64]int {
-	result := make(map[int64]int)
-	for _, source := range routed {
-		if source.Latitude == nil || source.Longitude == nil {
-			continue
+func stationIdentity(name string) string {
+	name = strings.TrimSpace(strings.SplitN(name, " (", 2)[0])
+	words := strings.Fields(name)
+	if len(words) > 1 {
+		switch strings.ToUpper(words[0]) {
+		case "U", "S", "S+U", "U+S":
+			words = words[1:]
 		}
-		bestID, bestDistance := 0, math.MaxFloat64
-		for _, target := range uploaded {
-			if target.Latitude == nil || target.Longitude == nil {
-				continue
-			}
-			dLat := *source.Latitude - *target.Latitude
-			dLon := *source.Longitude - *target.Longitude
-			distance := dLat*dLat + dLon*dLon
-			if distance < bestDistance {
-				bestID, bestDistance = target.ID, distance
-			}
+	}
+	name = strings.ReplaceAll(strings.ToLower(strings.Join(words, " ")), "?", "ss")
+	var out strings.Builder
+	for _, r := range norm.NFD.String(name) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			out.WriteRune(r)
 		}
-		if bestID > 0 && bestDistance <= 0.004*0.004 {
-			result[int64(source.ID)] = bestID
+	}
+	return out.String()
+}
+
+func stationNames(s domain.Station) map[string]bool {
+	result := make(map[string]bool)
+	for _, name := range append([]string{s.Name}, s.Aliases...) {
+		if key := stationIdentity(name); key != "" {
+			result[key] = true
 		}
 	}
 	return result
 }
 
-func lineOverlap(uploadedIDs, routedIDs []int, stationMap map[int64]int) int {
-	routedSet := make(map[int]bool)
-	for _, id := range routedIDs {
-		if mapped, ok := stationMap[int64(id)]; ok {
-			routedSet[mapped] = true
+func matchStations(uploaded, routed []domain.Station) (map[int]int, error) {
+	result := make(map[int]int)
+	for _, source := range routed {
+		if source.Latitude == nil || source.Longitude == nil {
+			continue
+		}
+		names := stationNames(source)
+		var matches []int
+		for _, target := range uploaded {
+			if target.Latitude == nil || target.Longitude == nil {
+				continue
+			}
+			sameName := false
+			for name := range stationNames(target) {
+				if names[name] {
+					sameName = true
+					break
+				}
+			}
+			if !sameName {
+				continue
+			}
+			lat := (*source.Latitude - *target.Latitude) * 111320
+			lon := (*source.Longitude - *target.Longitude) * 111320 * math.Cos((*source.Latitude+*target.Latitude)*math.Pi/360)
+			if math.Hypot(lat, lon) <= stationMatchRadiusMeters {
+				matches = append(matches, target.ID)
+			}
+		}
+		if len(matches) > 1 {
+			return nil, fmt.Errorf("ambiguous station %q: candidates %v; explicit mapping is required", source.Name, matches)
+		}
+		if len(matches) == 1 {
+			result[source.ID] = matches[0]
 		}
 	}
-	score := 0
-	for _, id := range uploadedIDs {
-		if routedSet[id] {
-			score++
-		}
-	}
-	return score
+	return result, nil
 }

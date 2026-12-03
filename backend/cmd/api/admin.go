@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/robozmey/podzemka/backend/internal/importer"
 	"github.com/robozmey/podzemka/backend/internal/overpass"
 )
 
@@ -115,9 +116,17 @@ func (app application) previewCityHandler(w http.ResponseWriter, r *http.Request
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{
 				"error": fmt.Sprintf("Для города «%s» по заданным тегам станции не найдены", request.Name),
 			})
+		case errors.Is(err, overpass.ErrCityNetworkAmbiguous):
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{
+				"error": fmt.Sprintf("Не удалось однозначно определить сеть метро города «%s» в OpenStreetMap", request.Name),
+			})
+		case errors.Is(err, overpass.ErrCityRoutesInvalid):
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{
+				"error": fmt.Sprintf("Не удалось построить схему метро города «%s»: %v", request.Name, err),
+			})
 		case errors.Is(err, context.DeadlineExceeded):
 			writeJSON(w, http.StatusGatewayTimeout, map[string]string{
-				"error": "OpenStreetMap отвечает слишком долго. Попробуйте ещё раз позже",
+				"error": "Overpass не успел вернуть маршруты. Повторите поиск позже или загрузите готовый JSON со связями.",
 			})
 		default:
 			writeJSON(w, http.StatusBadGateway, map[string]string{
@@ -126,7 +135,8 @@ func (app application) previewCityHandler(w http.ResponseWriter, r *http.Request
 		}
 		return
 	}
-	if err := content.Validate(); err != nil {
+	content, err = importer.PrepareWith(ctx, request.Name, content, app.routeEnricher())
+	if err != nil {
 		log.Printf("invalid preview for city %q: %v", request.Name, err)
 		writeJSON(w, http.StatusBadGateway, map[string]string{
 			"error": "OpenStreetMap вернул некорректную схему",

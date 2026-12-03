@@ -6,7 +6,7 @@
   box-sizing: border-box;
   margin: 0 auto;
   padding: 1.5rem;
-  background: #ffffff;
+  background: var(--surface-bg);
   border-radius: 1rem;
   box-shadow: 0 1rem 3rem rgb(15 23 42 / 12%);
 }
@@ -17,17 +17,17 @@
 }
 
 .station circle {
-  fill: #ffffff;
-  stroke: #172033;
+  fill: var(--surface-bg);
+  stroke: var(--text-color);
   stroke-width: 0.8;
 }
 
 .station text {
-  fill: #172033;
+  fill: var(--text-color);
   font-size: 2.8px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: #ffffff;
+  stroke: var(--surface-bg);
   stroke-linejoin: round;
   stroke-width: 1.2px;
   user-select: none;
@@ -39,10 +39,10 @@
   height: 105px;
   padding: 9px;
   overflow: auto;
-  border: 1px solid #fff;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
-  background: #fff;
-  color: #172033;
+  background: var(--surface-bg);
+  color: var(--text-color);
   font: 12px/1.3 sans-serif;
   box-shadow: 0 4px 16px rgb(15 23 42 / 18%);
 }
@@ -52,7 +52,9 @@
 }
 
 .metro-map-layout {
+  --map-height: max(360px, calc(100dvh - var(--map-toolbar-height, 48px) - 4rem));
   display: flex;
+  flex-direction: column;
   align-items: stretch;
   gap: 1rem;
   width: 100%;
@@ -60,6 +62,13 @@
   max-width: 100%;
   overflow-x: hidden;
   position: relative;
+}
+
+.metro-map-layout--history {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: var(--map-height);
+  gap: 0.875rem;
 }
 
 .metro-map__view-switcher {
@@ -71,7 +80,7 @@
   gap: 0.35rem;
   padding: 0.25rem;
   border-radius: 0.6rem;
-  background: rgb(255 255 255 / 92%);
+  background: var(--surface-bg);
   box-shadow: 0 0.25rem 1rem rgb(15 23 42 / 16%);
 }
 
@@ -80,36 +89,34 @@
   border: 0;
   border-radius: 0.4rem;
   background: transparent;
-  color: #172033;
+  color: var(--text-color);
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
 }
 
 .metro-map__view-switcher button.is-active {
-  background: #172033;
+  background: var(--accent-color);
   color: #ffffff;
 }
 
-.metro-map-layout>.year-timeline {
-  flex: 0 0 220px;
-}
-
 .metro-map-layout>.metro-map {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  width: 0;
+  width: 100%;
+  height: var(--map-height);
   max-width: 100%;
   margin: 0;
   box-sizing: border-box;
 }
 
 .metro-map-layout>.geographic-map {
-  flex: 1 1 0;
+  position: relative;
+  flex: 0 0 auto;
   min-width: 0;
   width: 100%;
-  height: min(72vh, 720px);
-  min-height: 420px;
+  height: var(--map-height);
+  min-height: 360px;
   border-radius: 1rem;
   box-shadow: 0 1rem 3rem rgb(15 23 42 / 12%);
   z-index: 0;
@@ -120,6 +127,54 @@
   height: 100%;
   min-height: inherit;
   border-radius: inherit;
+}
+
+.geographic-map .leaflet-control-zoom.leaflet-bar {
+  margin: 0.75rem 0 0 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 0.6rem;
+  background: var(--surface-bg);
+  box-shadow: 0 0.25rem 1rem rgb(15 23 42 / 12%);
+}
+
+.geographic-map .leaflet-control-zoom a {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--surface-bg);
+  color: var(--text-color);
+  border-bottom: 1px solid var(--border-color);
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  transition: background 160ms, color 160ms;
+}
+
+.geographic-map .leaflet-control-zoom a:first-child,
+.geographic-map .leaflet-control-zoom a:last-child {
+  border-radius: 0;
+}
+
+.geographic-map .leaflet-control-zoom a:last-child { border-bottom: 0; }
+
+.geographic-map .leaflet-control-zoom a:hover {
+  background: color-mix(in srgb, var(--accent-color) 12%, var(--surface-bg));
+  color: var(--accent-color);
+}
+
+.geographic-map .leaflet-control-zoom a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -3px;
+}
+
+.geographic-map .leaflet-control-zoom a.leaflet-disabled {
+  background: var(--surface-bg);
+  color: var(--text-secondary);
+  opacity: 0.4;
+  cursor: default;
 }
 
 .geographic-map__credit {
@@ -168,6 +223,7 @@
 
 @media (max-width: 700px) {
   .metro-map-layout {
+    --map-height: 78dvh;
     flex-direction: column;
   }
 
@@ -182,8 +238,8 @@
   }
 
   .metro-map-layout>.geographic-map {
-    flex: 0 0 420px;
-    height: 420px;
+    height: var(--map-height);
+    min-height: 360px;
   }
 
   .metro-map__view-switcher {
@@ -191,4 +247,16 @@
     align-self: flex-end;
     order: -1;
   }
+
+  .metro-map-layout>.metro-map {
+    height: var(--map-height);
+    min-height: 360px;
+    padding: 0.75rem;
+  }
+}
+
+.metro-map-layout--history > .metro-map,
+.metro-map-layout--history > .geographic-map {
+  height: 100%;
+  min-height: 0;
 }

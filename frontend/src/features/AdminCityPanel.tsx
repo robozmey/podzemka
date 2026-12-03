@@ -16,7 +16,8 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
   const [cityName, setCityName] = useState('')
   const [preview, setPreview] = useState<CityPreview | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<'login' | 'search' | 'file' | 'save' | null>(null)
+  const busy = pending !== null
   const [catalogCities, setCatalogCities] = useState<CatalogCity[]>([])
   const [importFile, setImportFile] = useState<File | null>(null)
 
@@ -38,7 +39,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setBusy(true)
+    setPending('login')
     setError(null)
     try {
       const candidate = tokenInput.trim()
@@ -49,13 +50,13 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось проверить доступ')
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
   const handlePreview = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setBusy(true)
+    setPending('search')
     setError(null)
     setPreview(null)
     try {
@@ -63,14 +64,14 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось найти город')
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
   const handleFilePreview = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!importFile) return
-    setBusy(true)
+    setPending('file')
     setError(null)
     setPreview(null)
     try {
@@ -78,7 +79,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось проверить JSON-файл')
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
@@ -92,13 +93,12 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
       const fileCityName = parsed.city?.name?.trim()
       if (fileCityName) setCityName(fileCityName)
     } catch {
-      // The backend will show the detailed JSON parsing error after submit.
     }
   }
 
   const handleCreate = async () => {
     if (!preview) return
-    setBusy(true)
+    setPending('save')
     setError(null)
     try {
       await createCity(
@@ -113,7 +113,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось добавить город')
     } finally {
-      setBusy(false)
+      setPending(null)
     }
   }
 
@@ -170,7 +170,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
             />
           </label>
           <button type="submit" disabled={busy || !tokenInput.trim()}>
-            {busy ? 'Проверка…' : 'Войти'}
+            {pending === 'login' ? 'Проверка…' : 'Войти'}
           </button>
         </form>
       ) : (
@@ -204,7 +204,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
               </datalist>
             </label>
             <button type="submit" disabled={busy || !cityName.trim()}>
-              {busy ? 'Поиск в OpenStreetMap… это может занять до 2,5 минут' : 'Найти станции'}
+              {pending === 'search' ? 'Поиск станций и маршрутов…' : 'Найти станции'}
             </button>
           </form>
           <form className="admin-form" onSubmit={handleFilePreview}>
@@ -219,7 +219,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
               />
             </label>
             <button type="submit" disabled={busy || !importFile}>
-              {busy ? 'Проверка файла и маршрутов OSM… это может занять до 3 минут' : 'Проверить JSON-файл'}
+              {pending === 'file' ? 'Проверка файла и маршрутов…' : 'Проверить JSON-файл'}
             </button>
           </form>
           {preview && (
@@ -227,7 +227,7 @@ export function AdminCityPanel({ open, onClose, onCityCreated }: AdminCityPanelP
               <p>{preview.name}: найдено станций {preview.stationsCount}, линий {preview.linesCount}.</p>
               <p className="admin-preview__slug">Адресный slug: {preview.slug}</p>
               <button type="button" disabled={busy} onClick={handleCreate}>
-                {busy ? 'Сохранение…' : 'Добавить на сайт'}
+                {pending === 'save' ? 'Сохранение…' : 'Добавить на сайт'}
               </button>
             </div>
           )}

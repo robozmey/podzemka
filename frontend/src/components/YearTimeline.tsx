@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from 'react'
 
 import "./YearTimeline.css";
 import type { MetroSchema } from "../types/metro";
@@ -25,7 +26,7 @@ export const CITY_YEAR_RANGES: Record<
   },
   "krasnoyarsk": {
     label: "Красноярск",
-    start: 1983, // дата начала планирования
+    start: 1983,
     end: 2026,
   },
 };
@@ -82,83 +83,64 @@ export function getCityTimeline(schema: MetroSchema) {
 type Props = {
   timeline: ReturnType<typeof getCityTimeline>;
   year: number;
+  enabled: boolean;
   onYearChange: (year: number) => void;
+  knownYears: number;
 };
 
-export default function YearTimeline({
-  timeline,
-  year,
-  onYearChange,
-}: Props) {
+export default function YearTimeline({ timeline, year, enabled, onYearChange, knownYears }: Props) {
   const { range } = timeline;
-  const selectedYear = Math.max(
-    range.start,
-    Math.min(range.end, year)
-  );
+  const [playing, setPlaying] = useState(false);
+  const selectedYear = Math.max(range.start, Math.min(range.end, year));
+  const canPlay = enabled && knownYears > 0 && range.end > range.start;
 
-  const marks = timeline.marks.filter(
-    (mark) =>
-      mark.year >= range.start && mark.year <= range.end
-  );
+  useEffect(() => {
+    if (!playing || !canPlay) return;
+    if (selectedYear >= range.end) return;
+    const timer = window.setTimeout(() => onYearChange(selectedYear + 1), 650);
+    return () => window.clearTimeout(timer);
+  }, [playing, canPlay, selectedYear, range.end, onYearChange]);
+
+  const progress = ((selectedYear - range.start) / (range.end - range.start || 1)) * 100;
+  const step = range.end - range.start > 40 ? 20 : 10;
+  const ticks = [range.start];
+  for (let tick = Math.ceil((range.start + 1) / step) * step; tick < range.end; tick += step) {
+    if (tick - range.start > step * 0.4 && range.end - tick > step * 0.4) ticks.push(tick);
+  }
+  if (range.end !== range.start) ticks.push(range.end);
+  const isPlaying = playing && canPlay && selectedYear < range.end;
 
   return (
-    <aside className="year-timeline">
-
-      <div className="year-timeline__city">
-        {range.label}
+    <section className={`year-timeline ${enabled ? 'is-enabled' : ''}`} aria-label="История метро">
+      <div className="year-timeline__controls">
+        {enabled && <>
+          <button type="button" className="year-timeline__play" disabled={!canPlay}
+            aria-label={isPlaying ? 'Приостановить историю' : 'Воспроизвести историю'}
+            onClick={() => {
+              if (selectedYear >= range.end) { onYearChange(range.start); setPlaying(true); }
+              else setPlaying(!playing);
+            }}>
+            {isPlaying ? 'Ⅱ' : '▶'}
+          </button>
+          <output className="year-timeline__selected" aria-label="Выбранный год">{selectedYear}</output>
+        </>}
       </div>
-
-      <div className="year-timeline__selected">
-        {selectedYear}
-      </div>
-
-      <div className="year-timeline__scale">
-        <input
-          className="year-timeline__range"
-          type="range"
-          min={range.start}
-          max={range.end}
-          step={1}
-          value={selectedYear}
-          aria-label={`Выбор года для города ${range.label}`}
-          onChange={(event) =>
-            onYearChange(Number(event.target.value))
-          }
-        />
-
-        {marks.map((mark) => {
-          const position =
-            ((mark.year - range.start) /
-              (range.end - range.start || 1)) *
-            100;
-
-          return (
-            <button
-              key={`${mark.year}-${mark.label}`}
-              type="button"
-              className={`year-timeline__mark ${
-                mark.year === range.start
-                  ? "year-timeline__mark--start"
-                  : ""
-              }`}
-              style={{ top: `${position}%` }}
-              title={mark.label}
-              onClick={() => onYearChange(mark.year)}
-            >
-              <span className="year-timeline__dot" />
-              <span className="year-timeline__mark-text">
-                <strong>{mark.year}</strong>
-                <small>{mark.label}</small>
-              </span>
-            </button>
-          );
-        })}
-
-        <span className="year-timeline__end">
-          {range.end}
-        </span>
-      </div>
-
-    </aside>
+      {enabled ? <div className="year-timeline__body">
+        <div className="year-timeline__scale">
+          <input className="year-timeline__range" type="range" min={range.start} max={range.end} step={1}
+            value={selectedYear} disabled={knownYears === 0 || range.start === range.end}
+            style={{ '--timeline-progress': `${progress}%` } as CSSProperties}
+            aria-label={`Год на карте: ${range.label}`} aria-valuetext={`${selectedYear} год`}
+            onChange={(event) => { setPlaying(false); onYearChange(Number(event.target.value)); }} />
+          <div className="year-timeline__ticks">
+            {ticks.map((tick, index) => <button key={tick} type="button" tabIndex={-1}
+              className={index === 0 ? 'is-first' : index === ticks.length - 1 ? 'is-last' : ''}
+              style={{ left: `${((tick - range.start) / (range.end - range.start || 1)) * 100}%` }}
+              disabled={knownYears === 0}
+              onClick={() => { setPlaying(false); onYearChange(tick); }}>{tick}</button>)}
+          </div>
+        </div>
+      </div> : <p className="year-timeline__hint">Актуальная сеть · включите, чтобы выбрать год</p>}
+    </section>
   );
 }

@@ -147,6 +147,9 @@ func (r *PostgresRepository) SaveSchema(ctx context.Context, schema domain.Metro
 	if err := content.Validate(); err != nil {
 		return err
 	}
+	if err := content.ValidateConnections(); err != nil {
+		return err
+	}
 
 	data, err := json.Marshal(content)
 	if err != nil {

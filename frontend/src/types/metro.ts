@@ -17,6 +17,7 @@ export type Station = {
 
 export type MetroLine = {
   id: number
+  ref?: string
   name: string
   color: string
   stations: number[]

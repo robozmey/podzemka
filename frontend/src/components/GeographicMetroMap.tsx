@@ -21,6 +21,11 @@ type GeographicMetroMapProps = {
 
 function FitMapToStations({ stations }: { stations: Station[] }) {
   const map = useMap()
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map])
   const bounds = useMemo<LatLngBoundsExpression | null>(() => {
     const points = stations
       .filter((station) => Number.isFinite(station.lat) && Number.isFinite(station.lon))
@@ -75,6 +80,7 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
           .map((station) => (
             <CircleMarker
               key={station.id}
+              pane="markerPane"
               center={[station.lat!, station.lon!]}
               radius={6}
               pathOptions={{ color: '#172033', fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}

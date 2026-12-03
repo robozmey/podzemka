@@ -11,6 +11,7 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/robozmey/podzemka/backend/internal/domain"
+	"github.com/robozmey/podzemka/backend/internal/importer"
 	"github.com/robozmey/podzemka/backend/internal/repository"
 )
 
@@ -38,7 +39,10 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := content.Validate(); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+	defer cancel()
+	content, err = importer.Prepare(ctx, *name, content)
+	if err != nil {
 		log.Fatal(err)
 	}
 
@@ -50,9 +54,6 @@ func main() {
 		Stations: content.Stations,
 		Lines:    content.Lines,
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	db, err := repository.OpenPostgres(ctx)
 	if err != nil {

@@ -48,7 +48,6 @@ const LABEL_GAP = 3
 const PADDING = 1.2
 const ITERATIONS = 10
 
-// Площадь пересечения двух прямоугольников с небольшим отступом.
 function overlapArea(a: Rect, b: Rect): number {
     const left = Math.max(
         a.x - PADDING,
@@ -87,7 +86,6 @@ function intersectsCircle(rect: Rect, circle: StationObstacle): boolean {
     return dx * dx + dy * dy < radius * radius
 }
 
-// Проверка пересечения отрезка с прямоугольником.
 function intersectsLine(rect: Rect, line: LineSegment): boolean {
     const left = rect.x - PADDING
     const right = rect.x + rect.width + PADDING
@@ -152,7 +150,6 @@ function makeCandidate(
     }
 }
 
-// Исх положение + варианты вокруг станции.
 function getCandidates(label: LabelInput): Candidate[] {
     const { stationX, stationY, width, height } = label
     const gap = DOT_RADIUS + LABEL_GAP
@@ -163,7 +160,6 @@ function getCandidates(label: LabelInput): Candidate[] {
     const candidates = [
         makeCandidate(label, label.originalRect, 'middle'),
 
-        // Сверху и снизу.
         makeCandidate(
             label,
             {
@@ -185,7 +181,6 @@ function getCandidates(label: LabelInput): Candidate[] {
             'middle',
         ),
 
-        // Слева и справа.
         makeCandidate(
             label,
             {
@@ -207,7 +202,6 @@ function getCandidates(label: LabelInput): Candidate[] {
             'start',
         ),
 
-        // Смещение вдоль горизонтали.
         ...[-1, 1].flatMap((direction) => [
             makeCandidate(
                 label,
@@ -231,7 +225,6 @@ function getCandidates(label: LabelInput): Candidate[] {
             ),
         ]),
 
-        // Смещение вдоль вертикали.
         ...[-1, 1].flatMap((direction) => [
             makeCandidate(
                 label,
@@ -287,7 +280,6 @@ function getCandidates(label: LabelInput): Candidate[] {
         }
     }
 
-    // Убираем дублирующиеся варианты.
     const unique = new Map<string, Candidate>()
 
     for (const candidate of candidates) {
@@ -310,26 +302,22 @@ function calculateCost(
 
     let cost = 0
 
-    // Пересечение с др подписями
     for (const other of otherRects) {
         cost += overlapArea(rect, other) * 1000
     }
 
-    // Пересечение с кружочками станций
     for (const station of stations) {
         if (station.id !== label.id && intersectsCircle(rect, station)) {
             cost += 1_000_000
         }
     }
 
-    // Пересечение с линиями неоч
     for (const line of lines) {
         if (intersectsLine(rect, line)) {
             cost += 1
         }
     }
 
-    // Штраф за удаление от исходного положения.
     const originalCenterX =
         label.originalRect.x + label.width / 2
     const originalCenterY =

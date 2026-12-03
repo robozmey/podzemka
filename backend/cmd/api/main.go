@@ -10,6 +10,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/robozmey/podzemka/backend/internal/domain"
+	"github.com/robozmey/podzemka/backend/internal/importer"
 	"github.com/robozmey/podzemka/backend/internal/overpass"
 	"github.com/robozmey/podzemka/backend/internal/repository"
 )
@@ -23,8 +24,16 @@ type schemaRepository interface {
 }
 
 type application struct {
-	repo        schemaRepository
-	previewCity func(context.Context, string) (domain.MetroContent, error)
+	repo         schemaRepository
+	previewCity  func(context.Context, string) (domain.MetroContent, error)
+	enrichRoutes importer.Enricher
+}
+
+func (app application) routeEnricher() importer.Enricher {
+	if app.enrichRoutes != nil {
+		return app.enrichRoutes
+	}
+	return overpass.EnrichContentEdges
 }
 
 func main() {

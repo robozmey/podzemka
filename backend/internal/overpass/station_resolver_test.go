@@ -80,7 +80,7 @@ func TestStationResolverMatching(t *testing.T) {
 		elements []element
 		routeID  int64
 		stopID   int64
-		wantID   int64 // zero means the match must be rejected
+		wantID   int64
 	}{
 		{
 			name: "stop area takes precedence over name and proximity",
@@ -157,10 +157,67 @@ func TestParseStationsExcludesStopsAndPlatforms(t *testing.T) {
 	platform.Tags["railway"] = "platform"
 	platform.Tags["public_transport"] = "platform"
 	stop := stopNode(11, "A", 37)
-	// Even station=subway on a stop must not make it a passenger station.
 	stop.Tags["station"] = "subway"
 	stations := parseStations([]element{stationNode(1, "A", 37, "1980"), stop, platform})
 	if len(stations) != 1 || stations[0].osmID != 1 {
 		t.Fatalf("stop positions leaked into stations: %+v", stations)
+	}
+}
+
+func TestStationResolverMatchesLocalizedAliases(t *testing.T) {
+	station := stationNode(1, "梨园", 37, "1980")
+	station.Tags["name:en"] = "Liyuan"
+	stop := stopNode(11, "梨园", 37.0001)
+	elements := []element{station, stop, subwayRoute(90, "1", 11)}
+	resolver := newStationResolver(parseStations(elements), elements)
+	if got, ok := resolver.resolve(90, 11); !ok || got.osmID != 1 {
+		t.Fatalf("local name must match station alias: %+v, %v", got, ok)
+	}
+	station.Tags["name"] = "Liyuan"
+	stop.Tags["name:en"] = "Liyuan"
+	elements = []element{station, stop, subwayRoute(90, "1", 11)}
+	resolver = newStationResolver(parseStations(elements), elements)
+	if got, ok := resolver.resolve(90, 11); !ok || got.osmID != 1 {
+		t.Fatalf("translated stop must match: %+v, %v", got, ok)
+	}
+}
+
+func TestCityRoutesAcceptNamedStopAreaWithoutStationNode(t *testing.T) {
+	area := stopArea(100, 11, 12)
+	area.Tags["name"] = "梨园"
+	area.Tags["name:en"] = "Liyuan"
+	elements := []element{
+		stopNode(11, "梨园", 37), stopNode(12, "梨园", 37.0001), area,
+		stationNode(2, "Next", 37.01, "1990"),
+		subwayRoute(90, "1", 11, 2), subwayRoute(91, "1", 2, 12),
+	}
+	raw, err := json.Marshal(response{Elements: elements})
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, err := parseCityRoutes(raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(content.Stations) != 2 || len(content.Lines) != 1 || len(content.Lines[0].Edges) != 1 {
+		t.Fatalf("expected one canonical station for both platforms: %+v", content)
+	}
+	if err := content.ValidateConnections(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStopAreaDoesNotInheritNearbyInterchangeStation(t *testing.T) {
+	area := stopArea(100, 11, 12)
+	area.Tags["name"] = "Interchange"
+	elements := []element{
+		stationNode(1, "Interchange", 37, "1980"),
+		stopNode(11, "Interchange", 37.0001), stopNode(12, "Interchange", 37.0002),
+		area, subwayRoute(90, "1", 11), subwayRoute(91, "2", 1),
+	}
+	resolver := newStationResolver(parseStations(elements), elements)
+	station, found := resolver.resolve(90, 11)
+	if !found || station.osmID != -100 {
+		t.Fatalf("explicit stop area must remain distinct from another line's station: %+v, %v", station, found)
 	}
 }

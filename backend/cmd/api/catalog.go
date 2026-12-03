@@ -6,14 +6,7 @@ type catalogCity struct {
 	Query   string `json:"query,omitempty"`
 }
 
-// Recommended cities are a practical verification list for the admin importer.
-// The importer itself accepts any city returned by OpenStreetMap.
 var recommendedCities = []catalogCity{
-	// {Name: "Москва", Country: "Россия"},
-	// {Name: "Новосибирск", Country: "Россия"},
-	// {Name: "Казань", Country: "Россия"},
-	// {Name: "Самара", Country: "Россия"},
-	// {Name: "Волгоград", Country: "Россия"},
 	{Name: "Пекин", Country: "Китай", Query: "Beijing"},
 	{Name: "Шанхай", Country: "Китай", Query: "Shanghai"},
 	{Name: "Гуанчжоу", Country: "Китай", Query: "Guangzhou"},
