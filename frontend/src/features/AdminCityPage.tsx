@@ -121,12 +121,19 @@ export function AdminCityPage({ onCityCreated }: { onCityCreated: (slug: string)
   }
 
   return (
-    <section className="section-page admin-page">
-      <h1>Администрирование</h1>
-
+    <section className={`section-page admin-page${authenticated ? ' admin-page--authenticated' : ''}`} aria-label="Администрирование">
       <section className="admin-page__section" aria-labelledby="admin-section-title">
         <div className="admin-page__section-heading">
-          <h2 id="admin-section-title">{authenticated ? 'Добавить город' : 'Вход'}</h2>
+          <div className="admin-page__heading-content">
+            <span className="admin-page__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                {authenticated ? <path d="M12 5v14M5 12h14" /> : <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2" /></>}
+              </svg>
+            </span>
+            <div><h2 id="admin-section-title">{authenticated ? 'Добавить город' : 'Вход'}</h2>
+              <p>{authenticated ? 'Найдите метро по названию города.' : 'Введите токен администратора.'}</p>
+            </div>
+          </div>
           {authenticated && (
             <button type="button" className="admin-page__logout" disabled={busy} onClick={handleLogout}>Выйти</button>
           )}
@@ -139,6 +146,7 @@ export function AdminCityPage({ onCityCreated }: { onCityCreated: (slug: string)
                 autoComplete="current-password"
                 type="password"
                 required
+                placeholder="Токен доступа"
                 value={tokenInput}
                 onChange={(event) => setTokenInput(event.target.value)}
               />
@@ -151,7 +159,7 @@ export function AdminCityPage({ onCityCreated }: { onCityCreated: (slug: string)
           <>
             <form className="admin-form" onSubmit={handlePreview}>
               <label>
-                Название города на русском
+                Город на русском
                 <input
                   autoFocus
                   autoComplete="off"
@@ -174,12 +182,14 @@ export function AdminCityPage({ onCityCreated }: { onCityCreated: (slug: string)
                 </datalist>
               </label>
               <button type="submit" disabled={busy || !cityName.trim()}>
-                {pending === 'search' ? 'Поиск станций и маршрутов…' : 'Найти станции'}
+                {pending === 'search' ? 'Поиск…' : 'Найти станции'}
               </button>
             </form>
-            <form className="admin-form" onSubmit={handleFilePreview}>
+            <details className="admin-import">
+              <summary>Импорт из JSON-файла</summary>
+              <form className="admin-form" onSubmit={handleFilePreview}>
               <label>
-                Или импортировать JSON-файл
+                Файл схемы
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -189,12 +199,14 @@ export function AdminCityPage({ onCityCreated }: { onCityCreated: (slug: string)
                 />
               </label>
               <button type="submit" disabled={busy || !importFile}>
-                {pending === 'file' ? 'Проверка файла и маршрутов…' : 'Проверить JSON-файл'}
+                {pending === 'file' ? 'Проверка…' : 'Проверить файл'}
               </button>
             </form>
+            </details>
             {preview && (
               <div className="admin-preview" aria-live="polite">
-                <p>{preview.name}: найдено станций {preview.stationsCount}, линий {preview.linesCount}.</p>
+                <strong className="admin-preview__name">{preview.name}</strong>
+                <p className="admin-preview__stats"><span>Станции <b>{preview.stationsCount}</b></span><span>Линии <b>{preview.linesCount}</b></span></p>
                 <p className="admin-preview__slug">Адресный slug: {preview.slug}</p>
                 <button type="button" disabled={busy} onClick={handleCreate}>
                   {pending === 'save' ? 'Сохранение…' : 'Добавить на сайт'}

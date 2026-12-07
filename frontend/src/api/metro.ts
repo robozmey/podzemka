@@ -1,5 +1,33 @@
 import type { City, MetroSchema, Station, MetroLine } from '../types/metro'
 
+export type MetroTopOptions = {
+  search?: string
+  direction?: 'asc' | 'desc'
+  sort: 'stations' | 'lines' | 'name'
+  minStations?: number
+  maxStations?: number
+  limit: number
+  offset: number
+}
+
+export type MetroTopResult = {
+  items: (City & { station_count: number; line_count: number })[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export async function getMetroTop(options: MetroTopOptions, signal?: AbortSignal): Promise<MetroTopResult> {
+  const query = new URLSearchParams({ sort: options.sort, limit: String(options.limit), offset: String(options.offset) })
+  if (options.direction !== undefined) query.set('direction', options.direction)
+  if (options.search) query.set('search', options.search)
+  if (options.minStations !== undefined) query.set('min_stations', String(options.minStations))
+  if (options.maxStations !== undefined) query.set('max_stations', String(options.maxStations))
+  const response = await fetch(`/api/metro/top?${query}`, { signal })
+  if (!response.ok) await throwApiError(response, 'Не удалось загрузить рейтинг метро')
+  return response.json() as Promise<MetroTopResult>
+}
+
 export type CatalogCity = {
   name: string
   country: string

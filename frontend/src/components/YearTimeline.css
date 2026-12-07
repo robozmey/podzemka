@@ -1,23 +1,23 @@
 .year-timeline {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: var(--layout-gap);
   width: 100%;
   min-width: 0;
-  padding: 1.1rem 1.4rem;
-  background: var(--surface-bg);
+  padding: var(--card-padding);
+  background: var(--content-bg);
   color: var(--text-color);
   border: 1px solid var(--border-color);
-  border-radius: 1rem;
+  border-radius: var(--radius-block);
   box-shadow: 0 0.5rem 2rem rgb(15 23 42 / 6%);
 }
-.year-timeline__controls { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
-.timeline-toggle { display: flex; align-items: center; gap: 0.7rem; padding: 0; border: 0; background: transparent; color: var(--text-color); font: inherit; font-weight: 600; cursor: pointer; }
+.year-timeline__controls { display: flex; align-items: center; gap: var(--control-gap); flex-shrink: 0; }
+.timeline-toggle { display: flex; align-items: center; gap: var(--control-gap); padding: 0; border: 0; background: transparent; color: var(--text-color); font: inherit; font-weight: 600; cursor: pointer; }
 .timeline-toggle__track { width: 40px; height: 24px; padding: 3px; border-radius: 99px; background: var(--border-color); transition: background 160ms; }
 .timeline-toggle__track span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); transition: transform 160ms; }
 .is-enabled .timeline-toggle__track { background: var(--accent-color); }
 .is-enabled .timeline-toggle__track span { transform: translateX(16px); }
-.year-timeline__play { width: 38px; height: 38px; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; color: var(--accent-color); background: var(--page-bg); cursor: pointer; }
+.year-timeline__play { width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-control); color: var(--accent-color); background: var(--content-bg); cursor: pointer; }
 .year-timeline__play:disabled { opacity: 0.4; cursor: default; }
 .year-timeline__selected { color: var(--accent-color); font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .year-timeline__body { flex: 1; min-width: 0; }
@@ -30,13 +30,13 @@
 .year-timeline__ticks .is-first { transform: none; }
 .year-timeline__ticks .is-last { transform: translateX(-100%); }
 .year-timeline__note, .year-timeline__hint { margin: 0; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; }
-.year-timeline__note { margin-top: 0.4rem; }
+.year-timeline__note { margin-top: var(--space-2); }
 .timeline-toggle:focus-visible, .year-timeline button:focus-visible, .year-timeline input:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 4px; }
 @media (max-width: 1050px) {
-  .year-timeline.is-enabled { flex-wrap: wrap; gap: 0.8rem; }
+  .year-timeline.is-enabled { flex-wrap: wrap; gap: var(--control-gap); }
   .year-timeline__body { flex-basis: 100%; }
 }
 @media (max-width: 700px) {
-  .year-timeline { padding: 1rem; gap: 0.7rem; flex-wrap: wrap; }
+  .year-timeline { padding: var(--card-padding); gap: var(--control-gap); flex-wrap: wrap; }
   .year-timeline__hint { flex-basis: 100%; }
 }

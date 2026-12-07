@@ -10,10 +10,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--control-gap);
 
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: var(--surface-bg);
   color: var(--text-color);
 
@@ -55,29 +55,29 @@
 
 .dropdown-select__menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + var(--control-gap));
   left: 0;
   right: 0;
   z-index: 100;
 
-  padding: 5px;
+  padding: var(--space-2);
   max-height: 280px;
   overflow-y: auto;
 
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--surface-bg);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 15%);
+  border-radius: var(--radius-block);
+  background: var(--popover-bg);
+  box-shadow: var(--popover-shadow);
 }
 
 .dropdown-select__option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--control-gap);
 
   width: 100%;
-  padding: 0.75rem 0.85rem;
+  padding: 12px 16px;
 
   border: 1px solid transparent;
   border-radius: 8px;
@@ -88,11 +88,11 @@
   text-align: left;
   cursor: pointer;
 
-  margin-bottom: 5px;
+  margin-bottom: var(--space-1);
 }
 
 .dropdown-select__option:hover {
-  border-color: var(--accent-color);
+  background: var(--hover-bg);
 }
 
 .dropdown-select__option:focus-visible {
@@ -101,7 +101,7 @@
 }
 
 .dropdown-select__option[aria-selected='true'] {
-  background: var(--border-color);
+  background: var(--active-bg);
   font-weight: 600;
 }
 
