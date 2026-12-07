@@ -1,18 +1,18 @@
 .metro-info-panel {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: var(--card-gap);
+  margin-bottom: var(--layout-gap);
   align-items: stretch;
 }
 
 .metro-info-card {
   position: relative;
-  min-height: 125px;
-  padding: 1rem 1.25rem;
+  min-height: 128px;
+  padding: var(--card-padding);
 
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 
   background: var(--surface-bg);
   color: var(--text-color);

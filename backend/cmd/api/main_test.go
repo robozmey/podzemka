@@ -16,6 +16,8 @@ import (
 )
 
 type fakeRepository struct {
+	topOptions domain.MetroTopOptions
+	topResult  domain.MetroTopResult
 	err        error
 	slug       string
 	cities     []domain.City
@@ -25,6 +27,11 @@ type fakeRepository struct {
 	exists     bool
 	existsErr  error
 	nameExists bool
+}
+
+func (f *fakeRepository) ListMetroTop(_ context.Context, options domain.MetroTopOptions) (domain.MetroTopResult, error) {
+	f.topOptions = options
+	return f.topResult, f.listErr
 }
 
 func (f *fakeRepository) ListCities(context.Context) ([]domain.City, error) {

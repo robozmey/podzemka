@@ -68,6 +68,8 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     ? undefined
     : `translate(${(700 - coordinateWidth * coordinateScale) / 2 - coordinateBounds.minX * coordinateScale} ${(420 - coordinateHeight * coordinateScale) / 2 - coordinateBounds.minY * coordinateScale}) scale(${coordinateScale})`
   useLayoutEffect(() => {
+    if (viewMode === 'geographic' && hasGeographicCoordinates) return
+
     const svg = svgRef.current
     if (!svg) return
 
@@ -133,7 +135,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     )
 
     setLabelPlacements(result.placements)
-  }, [schema, year])
+  }, [schema, year, viewMode, hasGeographicCoordinates])
 
   const placementById = new Map(
     labelPlacements.map((placement) => [

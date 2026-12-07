@@ -16,6 +16,7 @@ import (
 )
 
 type schemaRepository interface {
+	ListMetroTop(context.Context, domain.MetroTopOptions) (domain.MetroTopResult, error)
 	ListCities(context.Context) ([]domain.City, error)
 	GetSchemaBySlug(context.Context, string) (domain.MetroSchema, error)
 	SaveSchema(context.Context, domain.MetroSchema) error
@@ -58,6 +59,7 @@ func main() {
 	mux.HandleFunc("GET /", helloHandler)
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /api/cities", app.citiesHandler)
+	mux.HandleFunc("GET /api/metro/top", app.metroTopHandler)
 	mux.HandleFunc("GET /api/catalog/cities", catalogCitiesHandler)
 	adminToken := os.Getenv("ADMIN_TOKEN")
 	mux.Handle("GET /api/admin/session", adminOnly(adminToken, http.HandlerFunc(adminSessionHandler)))
