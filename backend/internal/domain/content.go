@@ -13,6 +13,7 @@ type MetroContent struct {
 }
 
 var validColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+var validWikidataID = regexp.MustCompile(`^Q[1-9][0-9]*$`)
 
 func (s MetroContent) Validate() error {
 	if s.Stations == nil || s.Lines == nil {
@@ -25,6 +26,9 @@ func (s MetroContent) Validate() error {
 		}
 		if strings.TrimSpace(station.Name) == "" {
 			return fmt.Errorf("station %d has empty name", station.ID)
+		}
+		if station.WikidataID != "" && !validWikidataID.MatchString(station.WikidataID) {
+			return fmt.Errorf("station %d has invalid Wikidata ID: %s", station.ID, station.WikidataID)
 		}
 		if station.Year != 0 && (station.Year < 1863 || station.Year > 2100) {
 			return fmt.Errorf("station %d has invalid year: %d", station.ID, station.Year)

@@ -8,6 +8,7 @@ export type Station = {
   id: number
   name: string
   description?: string
+  wikidataId?: string
   year?: number
   x: number
   y: number
