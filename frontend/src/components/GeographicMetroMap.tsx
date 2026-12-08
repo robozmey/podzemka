@@ -89,7 +89,7 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
                 <div className="geographic-map__station-popup">
                   <strong>Станция: {station.name}</strong>
                   <div>Год открытия: {station.year ?? 'не указан'}</div>
-                  <div>Доп. информация: {station.description || 'будет добавлена позже'}</div>
+                  <div>Доп. информация: {station.wikidataId || 'будет добавлена позже'}</div>
                 </div>
               </Tooltip>
             </CircleMarker>
