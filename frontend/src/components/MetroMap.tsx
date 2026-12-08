@@ -241,7 +241,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
                   .map((line) => line.name)
                   .join(', ') || 'не указаны'}
               </p>
-              <p>Доп. информация: {hoveredStation.description || 'будет добавлена позже'}.</p>
+              <p>Доп. информация: {hoveredStation.wikidataId || 'будет добавлена позже'}.</p>
             </div>
           </foreignObject>
         )}
