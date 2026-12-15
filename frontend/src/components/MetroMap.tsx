@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import YearTimeline, {
   getCityTimeline,
 } from './YearTimeline'
-import { getRussianWikipediaLinks } from '../api/metro'
+import { getRuwikiLinks } from '../api/metro'
 import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
@@ -20,8 +20,8 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
-  const [wikipediaLinks, setWikipediaLinks] = useState<Record<string, string>>({})
-  const [wikipediaLinkError, setWikipediaLinkError] = useState(false)
+  const [ruwikiLinks, setRuwikiLinks] = useState<Record<string, string>>({})
+  const [ruwikiLinkError, setRuwikiLinkError] = useState(false)
   const [selectedYear, setSelectedYear] = useState(
     range.end,
   )
@@ -35,15 +35,15 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
 
   useEffect(() => {
     const controller = new AbortController()
-    setWikipediaLinks({})
-    setWikipediaLinkError(false)
-    getRussianWikipediaLinks(
+    setRuwikiLinks({})
+    setRuwikiLinkError(false)
+    getRuwikiLinks(
       schema.stations.map((station) => station.wikidataId ?? ''),
       controller.signal,
     )
-      .then(setWikipediaLinks)
+      .then(setRuwikiLinks)
       .catch(() => {
-        if (!controller.signal.aborted) setWikipediaLinkError(true)
+        if (!controller.signal.aborted) setRuwikiLinkError(true)
       })
     return () => controller.abort()
   }, [schema])
@@ -167,7 +167,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         <GeographicMetroMap
           schema={schema}
           visibleStations={visibleStations}
-          wikipediaLinks={wikipediaLinks}
+          ruwikiLinks={ruwikiLinks}
         />
       )}
 
@@ -220,25 +220,25 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
 
         {visibleStations.map((station) => {
           const placement = placementById.get(station.id)
-          const wikipediaUrl = station.wikidataId
-            ? wikipediaLinks[station.wikidataId]
+          const ruwikiUrl = station.wikidataId
+            ? ruwikiLinks[station.wikidataId]
             : undefined
 
           return (
             <g
               key={station.id}
-              className={`station${wikipediaUrl ? ' station--linked' : ''}`}
+              className={`station${ruwikiUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
-              onClick={wikipediaUrl ? () => window.open(wikipediaUrl, '_blank', 'noopener,noreferrer') : undefined}
-              onKeyDown={wikipediaUrl ? (event) => {
+              onClick={ruwikiUrl ? () => window.open(ruwikiUrl, '_blank', 'noopener,noreferrer') : undefined}
+              onKeyDown={ruwikiUrl ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  window.open(wikipediaUrl, '_blank', 'noopener,noreferrer')
+                  window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
                 }
               } : undefined}
-              role={wikipediaUrl ? 'link' : undefined}
-              tabIndex={wikipediaUrl ? 0 : undefined}
-              aria-label={wikipediaUrl ? `Открыть статью «${station.name}» в русской Википедии` : undefined}
+              role={ruwikiUrl ? 'link' : undefined}
+              tabIndex={ruwikiUrl ? 0 : undefined}
+              aria-label={ruwikiUrl ? `Открыть статью «${station.name}» в RuWiki` : undefined}
             >
               <circle cx={station.x} cy={station.y} r="2" />
 
@@ -279,9 +279,9 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         )}
         </g>
       </svg>
-      {wikipediaLinkError && (
+      {ruwikiLinkError && (
         <p className="message message--error" role="status">
-          Не удалось загрузить ссылки на статьи русской Википедии из Wikidata.
+          Не удалось загрузить названия статей RuWiki из Wikidata.
         </p>
       )}
       {historyEnabled && <YearTimeline

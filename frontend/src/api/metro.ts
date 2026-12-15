@@ -19,15 +19,15 @@ export type MetroTopResult = {
 
 type WikidataEntitiesResponse = {
   entities: Record<string, {
-    sitelinks?: {
-      ruwiki?: {
-        title?: string
+    labels?: {
+      ru?: {
+        value?: string
       }
     }
   }>
 }
 
-export async function getRussianWikipediaLinks(
+export async function getRuwikiLinks(
   wikidataIds: string[],
   signal?: AbortSignal,
 ): Promise<Record<string, string>> {
@@ -39,8 +39,8 @@ export async function getRussianWikipediaLinks(
     const query = new URLSearchParams({
       action: 'wbgetentities',
       ids: batch.join('|'),
-      props: 'sitelinks',
-      sitefilter: 'ruwiki',
+      props: 'labels',
+      languages: 'ru',
       format: 'json',
       origin: '*',
     })
@@ -51,9 +51,9 @@ export async function getRussianWikipediaLinks(
 
     const data = await response.json() as WikidataEntitiesResponse
     for (const id of batch) {
-      const title = data.entities[id]?.sitelinks?.ruwiki?.title
-      if (title) {
-        links[id] = `https://ru.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+      const label = data.entities[id]?.labels?.ru?.value
+      if (label) {
+        links[id] = `https://ru.ruwiki.ru/wiki/${encodeURIComponent(label.replace(/ /g, '_'))}`
       }
     }
   }

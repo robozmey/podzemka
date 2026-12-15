@@ -17,7 +17,7 @@ import { getVisibleLineEdges } from './metroEdges'
 type GeographicMetroMapProps = {
   schema: MetroSchema
   visibleStations: Station[]
-  wikipediaLinks: Record<string, string>
+  ruwikiLinks: Record<string, string>
 }
 
 function FitMapToStations({ stations }: { stations: Station[] }) {
@@ -41,7 +41,7 @@ function FitMapToStations({ stations }: { stations: Station[] }) {
   return null
 }
 
-export function GeographicMetroMap({ schema, visibleStations, wikipediaLinks }: GeographicMetroMapProps) {
+export function GeographicMetroMap({ schema, visibleStations, ruwikiLinks }: GeographicMetroMapProps) {
   const stationById = new Map(visibleStations.map((station) => [station.id, station]))
   const center = visibleStations.find(
     (station) => Number.isFinite(station.lat) && Number.isFinite(station.lon),
@@ -87,10 +87,10 @@ export function GeographicMetroMap({ schema, visibleStations, wikipediaLinks }: 
               pathOptions={{ color: '#172033', fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
               eventHandlers={{
                 click: () => {
-                  const wikipediaUrl = station.wikidataId
-                    ? wikipediaLinks[station.wikidataId]
+                  const ruwikiUrl = station.wikidataId
+                    ? ruwikiLinks[station.wikidataId]
                     : undefined
-                  if (wikipediaUrl) window.open(wikipediaUrl, '_blank', 'noopener,noreferrer')
+                  if (ruwikiUrl) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
                 },
               }}
             >
