@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import YearTimeline, {
   getCityTimeline,
 } from './YearTimeline'
+import { getRuwikiLinks } from '../api/metro'
 import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
@@ -19,6 +20,8 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
+  const [ruwikiLinks, setRuwikiLinks] = useState<Record<string, string>>({})
+  const [ruwikiLinkError, setRuwikiLinkError] = useState(false)
   const [selectedYear, setSelectedYear] = useState(
     range.end,
   )
@@ -28,6 +31,21 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   useEffect(() => {
     setSelectedYear(range.end)
     setHoveredStation(null)
+  }, [schema])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setRuwikiLinks({})
+    setRuwikiLinkError(false)
+    getRuwikiLinks(
+      schema.stations.map((station) => station.wikidataId ?? ''),
+      controller.signal,
+    )
+      .then(setRuwikiLinks)
+      .catch(() => {
+        if (!controller.signal.aborted) setRuwikiLinkError(true)
+      })
+    return () => controller.abort()
   }, [schema])
 
 
@@ -149,6 +167,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         <GeographicMetroMap
           schema={schema}
           visibleStations={visibleStations}
+          ruwikiLinks={ruwikiLinks}
         />
       )}
 
@@ -201,12 +220,25 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
 
         {visibleStations.map((station) => {
           const placement = placementById.get(station.id)
+          const ruwikiUrl = station.wikidataId
+            ? ruwikiLinks[station.wikidataId]
+            : undefined
 
           return (
             <g
               key={station.id}
-              className="station"
+              className={`station${ruwikiUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
+              onClick={ruwikiUrl ? () => window.open(ruwikiUrl, '_blank', 'noopener,noreferrer') : undefined}
+              onKeyDown={ruwikiUrl ? (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
+                }
+              } : undefined}
+              role={ruwikiUrl ? 'link' : undefined}
+              tabIndex={ruwikiUrl ? 0 : undefined}
+              aria-label={ruwikiUrl ? `Открыть статью «${station.name}» в RuWiki` : undefined}
             >
               <circle cx={station.x} cy={station.y} r="2" />
 
@@ -241,12 +273,17 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
                   .map((line) => line.name)
                   .join(', ') || 'не указаны'}
               </p>
-              <p>Доп. информация: {hoveredStation.description || 'будет добавлена позже'}.</p>
+              <p>Доп. информация: {hoveredStation.wikidataId || 'будет добавлена позже'}.</p>
             </div>
           </foreignObject>
         )}
         </g>
       </svg>
+      {ruwikiLinkError && (
+        <p className="message message--error" role="status">
+          Не удалось загрузить названия статей RuWiki из Wikidata.
+        </p>
+      )}
       {historyEnabled && <YearTimeline
         key={schema.city.slug}
         timeline={timeline}

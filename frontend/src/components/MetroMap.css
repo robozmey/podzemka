@@ -21,6 +21,15 @@
   stroke-width: 0.8;
 }
 
+.station--linked {
+  cursor: pointer;
+}
+
+.station--linked:focus-visible {
+  outline: 1px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 .station text {
   fill: var(--text-color);
   font-size: 2.8px;

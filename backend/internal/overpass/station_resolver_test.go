@@ -46,6 +46,7 @@ func TestParseMapsBothDirectionsToStationMetadata(t *testing.T) {
 		stopNode(21, "B", 37.0101), stopNode(22, "B", 37.0099),
 		subwayRoute(90, "1", 11, 21), subwayRoute(91, "1", 22, 12),
 	}
+	elements[0].Tags["wikidata"] = "Q123"
 	raw, err := json.Marshal(response{Elements: elements})
 	if err != nil {
 		t.Fatal(err)
@@ -66,11 +67,27 @@ func TestParseMapsBothDirectionsToStationMetadata(t *testing.T) {
 			t.Errorf("metadata came from a stop instead of station: %+v", station)
 		}
 	}
+	if schema.Stations[0].WikidataID != "Q123" {
+		t.Errorf("station Wikidata ID = %q, want Q123", schema.Stations[0].WikidataID)
+	}
 	if schema.Lines[0].Color != "#1976d2" {
 		t.Fatalf("route color lost: %+v", schema.Lines[0])
 	}
+
 	if !reflect.DeepEqual(schema.Lines[0].Edges, [][2]int{{1, 2}}) {
 		t.Fatalf("opposite direction stops must produce one edge: %v", schema.Lines[0].Edges)
+	}
+}
+
+func TestParseStationWikidataFromStopArea(t *testing.T) {
+	stop := stopNode(11, "A", 37)
+	area := stopArea(100, 11)
+	area.Tags["name"] = "A"
+	area.Tags["wikidata"] = "Q456"
+
+	stations := parseStations([]element{stop, area})
+	if len(stations) != 1 || stations[0].wikidataID != "Q456" {
+		t.Fatalf("stop-area station Wikidata ID = %+v, want Q456", stations)
 	}
 }
 

@@ -17,6 +17,7 @@ import { getVisibleLineEdges } from './metroEdges'
 type GeographicMetroMapProps = {
   schema: MetroSchema
   visibleStations: Station[]
+  ruwikiLinks: Record<string, string>
 }
 
 function FitMapToStations({ stations }: { stations: Station[] }) {
@@ -40,7 +41,7 @@ function FitMapToStations({ stations }: { stations: Station[] }) {
   return null
 }
 
-export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroMapProps) {
+export function GeographicMetroMap({ schema, visibleStations, ruwikiLinks }: GeographicMetroMapProps) {
   const stationById = new Map(visibleStations.map((station) => [station.id, station]))
   const center = visibleStations.find(
     (station) => Number.isFinite(station.lat) && Number.isFinite(station.lon),
@@ -84,12 +85,20 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
               center={[station.lat!, station.lon!]}
               radius={6}
               pathOptions={{ color: '#172033', fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
+              eventHandlers={{
+                click: () => {
+                  const ruwikiUrl = station.wikidataId
+                    ? ruwikiLinks[station.wikidataId]
+                    : undefined
+                  if (ruwikiUrl) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
+                },
+              }}
             >
               <Tooltip>
                 <div className="geographic-map__station-popup">
                   <strong>Станция: {station.name}</strong>
                   <div>Год открытия: {station.year ?? 'не указан'}</div>
-                  <div>Доп. информация: {station.description || 'будет добавлена позже'}</div>
+                  <div>Доп. информация: {station.wikidataId || 'будет добавлена позже'}</div>
                 </div>
               </Tooltip>
             </CircleMarker>

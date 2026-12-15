@@ -26,7 +26,7 @@ type stationResolver struct {
 	linked       map[int64]map[int64]bool
 	lineKeys     map[int64]string
 	lineStations map[string]map[int64]bool
-	matches map[routeStopKey]stationMatch
+	matches      map[routeStopKey]stationMatch
 }
 
 func newStationResolver(stations []importedStation, elements []element) *stationResolver {
@@ -235,7 +235,14 @@ func addStopAreaStations(stations map[int64]importedStation, elements []element)
 		if name == "" {
 			continue
 		}
-		station := importedStation{osmID: -area.ID, name: name, aliases: stationAliases(area.Tags), year: parseYear(area.Tags["start_date"])}
+		wikidataID := parseWikidataID(area.Tags["wikidata"])
+		station := importedStation{
+			osmID:      -area.ID,
+			name:       name,
+			wikidataID: wikidataID,
+			aliases:    stationAliases(area.Tags),
+			year:       parseYear(area.Tags["start_date"]),
+		}
 		for _, stop := range stops {
 			station.lat += stop.Lat / float64(len(stops))
 			station.lon += stop.Lon / float64(len(stops))

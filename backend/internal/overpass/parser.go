@@ -47,13 +47,14 @@ type relationMember struct {
 }
 
 type importedStation struct {
-	osmID   int64
-	name    string
-	lat     float64
-	lon     float64
-	year    int
-	color   string
-	aliases []string
+	osmID      int64
+	name       string
+	wikidataID string
+	lat        float64
+	lon        float64
+	year       int
+	color      string
+	aliases    []string
 }
 
 var lineColors = []struct {
@@ -142,6 +143,7 @@ func parseStations(elements []element) []importedStation {
 		if item.Tags["public_transport"] == "stop_position" || item.Tags["public_transport"] == "platform" {
 			continue
 		}
+		wikidataID := parseWikidataID(item.Tags["wikidata"])
 		name := firstStationName(item.Tags,
 			"name:ru", "name:en", "alt_name:en", "official_name:en",
 			"int_name", "name:zh-Latn", "name:zh_pinyin", "name",
@@ -150,13 +152,14 @@ func parseStations(elements []element) []importedStation {
 			continue
 		}
 		unique[item.ID] = importedStation{
-			osmID:   item.ID,
-			name:    name,
-			lat:     item.Lat,
-			lon:     item.Lon,
-			year:    parseYear(item.Tags["start_date"]),
-			color:   normalizeColor(item.Tags["colour"]),
-			aliases: stationAliases(item.Tags),
+			osmID:      item.ID,
+			name:       name,
+			wikidataID: wikidataID,
+			lat:        item.Lat,
+			lon:        item.Lon,
+			year:       parseYear(item.Tags["start_date"]),
+			color:      normalizeColor(item.Tags["colour"]),
+			aliases:    stationAliases(item.Tags),
 		}
 	}
 
@@ -172,6 +175,14 @@ func parseStations(elements []element) []importedStation {
 		return stations[i].osmID < stations[j].osmID
 	})
 	return stations
+}
+
+func parseWikidataID(value string) string {
+	value = strings.TrimSpace(value)
+	if wikidataID.MatchString(value) {
+		return value
+	}
+	return ""
 }
 
 func firstStationName(tags map[string]string, keys ...string) string {
@@ -262,7 +273,7 @@ func buildSchemaWithRoutes(
 		latitude, longitude := station.lat, station.lon
 
 		out.Stations = append(out.Stations, domain.Station{
-			ID: stationID, Name: station.name,
+			ID: stationID, Name: station.name, WikidataID: station.wikidataID,
 			X: int(x + 0.5), Y: int(y + 0.5), Year: station.year,
 			Latitude: &latitude, Longitude: &longitude,
 			Aliases: station.aliases,

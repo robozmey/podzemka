@@ -17,6 +17,50 @@ export type MetroTopResult = {
   offset: number
 }
 
+type WikidataEntitiesResponse = {
+  entities: Record<string, {
+    sitelinks?: {
+      ruwiki?: {
+        title?: string
+      }
+    }
+  }>
+}
+
+export async function getRuwikiLinks(
+  wikidataIds: string[],
+  signal?: AbortSignal,
+): Promise<Record<string, string>> {
+  const ids = [...new Set(wikidataIds.filter((id) => /^Q[1-9]\d*$/.test(id)))]
+  const links: Record<string, string> = {}
+
+  for (let index = 0; index < ids.length; index += 50) {
+    const batch = ids.slice(index, index + 50)
+    const query = new URLSearchParams({
+      action: 'wbgetentities',
+      ids: batch.join('|'),
+      props: 'sitelinks',
+      sitefilter: 'ruwiki',
+      format: 'json',
+      origin: '*',
+    })
+    const response = await fetch(`https://www.wikidata.org/w/api.php?${query}`, { signal })
+    if (!response.ok) {
+      throw new Error(`Wikidata вернул HTTP ${response.status}`)
+    }
+
+    const data = await response.json() as WikidataEntitiesResponse
+    for (const id of batch) {
+      const title = data.entities[id]?.sitelinks?.ruwiki?.title
+      if (title) {
+        links[id] = `https://ru.ruwiki.ru/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+      }
+    }
+  }
+
+  return links
+}
+
 export async function getMetroTop(options: MetroTopOptions, signal?: AbortSignal): Promise<MetroTopResult> {
   const query = new URLSearchParams({ sort: options.sort, limit: String(options.limit), offset: String(options.offset) })
   if (options.direction !== undefined) query.set('direction', options.direction)
