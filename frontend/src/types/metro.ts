@@ -30,8 +30,3 @@ export type MetroSchema = {
   stations: Station[]
   lines: MetroLine[]
 }
-
-export function getWikidataUrl(wikidataId?: string): string | null {
-  if (!wikidataId || !/^Q[1-9]\d*$/.test(wikidataId)) return null
-  return `https://www.wikidata.org/wiki/${wikidataId}`
-}

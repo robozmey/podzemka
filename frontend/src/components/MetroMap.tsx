@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import YearTimeline, {
   getCityTimeline,
 } from './YearTimeline'
-import { getWikidataUrl, type MetroSchema, type Station } from '../types/metro'
+import { getRussianWikipediaLinks } from '../api/metro'
+import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
 import { GeographicMetroMap } from './GeographicMetroMap'
@@ -19,6 +20,8 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
+  const [wikipediaLinks, setWikipediaLinks] = useState<Record<string, string>>({})
+  const [wikipediaLinkError, setWikipediaLinkError] = useState(false)
   const [selectedYear, setSelectedYear] = useState(
     range.end,
   )
@@ -28,6 +31,21 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   useEffect(() => {
     setSelectedYear(range.end)
     setHoveredStation(null)
+  }, [schema])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setWikipediaLinks({})
+    setWikipediaLinkError(false)
+    getRussianWikipediaLinks(
+      schema.stations.map((station) => station.wikidataId ?? ''),
+      controller.signal,
+    )
+      .then(setWikipediaLinks)
+      .catch(() => {
+        if (!controller.signal.aborted) setWikipediaLinkError(true)
+      })
+    return () => controller.abort()
   }, [schema])
 
 
@@ -149,6 +167,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         <GeographicMetroMap
           schema={schema}
           visibleStations={visibleStations}
+          wikipediaLinks={wikipediaLinks}
         />
       )}
 
@@ -201,23 +220,25 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
 
         {visibleStations.map((station) => {
           const placement = placementById.get(station.id)
-          const wikidataUrl = getWikidataUrl(station.wikidataId)
+          const wikipediaUrl = station.wikidataId
+            ? wikipediaLinks[station.wikidataId]
+            : undefined
 
           return (
             <g
               key={station.id}
-              className={`station${wikidataUrl ? ' station--linked' : ''}`}
+              className={`station${wikipediaUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
-              onClick={wikidataUrl ? () => window.open(wikidataUrl, '_blank', 'noopener,noreferrer') : undefined}
-              onKeyDown={wikidataUrl ? (event) => {
+              onClick={wikipediaUrl ? () => window.open(wikipediaUrl, '_blank', 'noopener,noreferrer') : undefined}
+              onKeyDown={wikipediaUrl ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  window.open(wikidataUrl, '_blank', 'noopener,noreferrer')
+                  window.open(wikipediaUrl, '_blank', 'noopener,noreferrer')
                 }
               } : undefined}
-              role={wikidataUrl ? 'link' : undefined}
-              tabIndex={wikidataUrl ? 0 : undefined}
-              aria-label={wikidataUrl ? `Открыть ${station.name} в Wikidata` : undefined}
+              role={wikipediaUrl ? 'link' : undefined}
+              tabIndex={wikipediaUrl ? 0 : undefined}
+              aria-label={wikipediaUrl ? `Открыть статью «${station.name}» в русской Википедии` : undefined}
             >
               <circle cx={station.x} cy={station.y} r="2" />
 
@@ -258,6 +279,11 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         )}
         </g>
       </svg>
+      {wikipediaLinkError && (
+        <p className="message message--error" role="status">
+          Не удалось загрузить ссылки на статьи русской Википедии из Wikidata.
+        </p>
+      )}
       {historyEnabled && <YearTimeline
         key={schema.city.slug}
         timeline={timeline}
