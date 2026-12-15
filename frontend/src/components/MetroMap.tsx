@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import YearTimeline, {
   getCityTimeline,
 } from './YearTimeline'
-import type { MetroSchema, Station } from '../types/metro'
+import { getWikidataUrl, type MetroSchema, type Station } from '../types/metro'
 import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
 import { GeographicMetroMap } from './GeographicMetroMap'
@@ -201,12 +201,23 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
 
         {visibleStations.map((station) => {
           const placement = placementById.get(station.id)
+          const wikidataUrl = getWikidataUrl(station.wikidataId)
 
           return (
             <g
               key={station.id}
-              className="station"
+              className={`station${wikidataUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
+              onClick={wikidataUrl ? () => window.location.assign(wikidataUrl) : undefined}
+              onKeyDown={wikidataUrl ? (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  window.location.assign(wikidataUrl)
+                }
+              } : undefined}
+              role={wikidataUrl ? 'link' : undefined}
+              tabIndex={wikidataUrl ? 0 : undefined}
+              aria-label={wikidataUrl ? `Открыть ${station.name} в Wikidata` : undefined}
             >
               <circle cx={station.x} cy={station.y} r="2" />
 

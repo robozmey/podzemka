@@ -10,7 +10,7 @@ import {
 import type { LatLngBoundsExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-import type { MetroSchema, Station } from '../types/metro'
+import { getWikidataUrl, type MetroSchema, type Station } from '../types/metro'
 import './MetroMap.css'
 import { getVisibleLineEdges } from './metroEdges'
 
@@ -84,6 +84,12 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
               center={[station.lat!, station.lon!]}
               radius={6}
               pathOptions={{ color: '#172033', fillColor: '#ffffff', fillOpacity: 1, weight: 2 }}
+              eventHandlers={{
+                click: () => {
+                  const wikidataUrl = getWikidataUrl(station.wikidataId)
+                  if (wikidataUrl) window.location.assign(wikidataUrl)
+                },
+              }}
             >
               <Tooltip>
                 <div className="geographic-map__station-popup">
