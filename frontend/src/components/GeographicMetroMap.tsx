@@ -87,7 +87,7 @@ export function GeographicMetroMap({ schema, visibleStations }: GeographicMetroM
               eventHandlers={{
                 click: () => {
                   const wikidataUrl = getWikidataUrl(station.wikidataId)
-                  if (wikidataUrl) window.location.assign(wikidataUrl)
+                  if (wikidataUrl) window.open(wikidataUrl, '_blank', 'noopener,noreferrer')
                 },
               }}
             >

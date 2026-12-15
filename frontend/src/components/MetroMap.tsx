@@ -208,11 +208,11 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
               key={station.id}
               className={`station${wikidataUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
-              onClick={wikidataUrl ? () => window.location.assign(wikidataUrl) : undefined}
+              onClick={wikidataUrl ? () => window.open(wikidataUrl, '_blank', 'noopener,noreferrer') : undefined}
               onKeyDown={wikidataUrl ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  window.location.assign(wikidataUrl)
+                  window.open(wikidataUrl, '_blank', 'noopener,noreferrer')
                 }
               } : undefined}
               role={wikidataUrl ? 'link' : undefined}
