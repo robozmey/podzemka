@@ -14,6 +14,7 @@ import (
 )
 
 var ErrNotFound = errors.New("not found")
+var ErrCityAlreadyExists = errors.New("city already exists")
 
 type PostgresRepository struct {
 	db *sql.DB
@@ -139,6 +140,14 @@ func (r *PostgresRepository) GetSchemaBySlug(ctx context.Context, slug string) (
 }
 
 func (r *PostgresRepository) SaveSchema(ctx context.Context, schema domain.MetroSchema) error {
+	return r.saveSchema(ctx, schema, false)
+}
+
+func (r *PostgresRepository) CreateSchema(ctx context.Context, schema domain.MetroSchema) error {
+	return r.saveSchema(ctx, schema, true)
+}
+
+func (r *PostgresRepository) saveSchema(ctx context.Context, schema domain.MetroSchema, createOnly bool) error {
 	if schema.City.Name == "" || schema.City.Slug == "" {
 		return errors.New("city name and slug are required")
 	}
@@ -163,13 +172,23 @@ func (r *PostgresRepository) SaveSchema(ctx context.Context, schema domain.Metro
 	defer tx.Rollback()
 
 	var cityID int
-	err = tx.QueryRowContext(ctx, `
+	insertCity := `
 		INSERT INTO cities (name, slug)
 		VALUES ($1, $2)
  		ON CONFLICT (slug)
 		DO UPDATE SET name = EXCLUDED.name
 		RETURNING id
-		`, schema.City.Name, schema.City.Slug).Scan(&cityID)
+		`
+	if createOnly {
+		insertCity = `INSERT INTO cities (name, slug)
+			SELECT $1, $2 WHERE NOT EXISTS (
+				SELECT 1 FROM cities WHERE lower(btrim(name)) = lower(btrim($1))
+			) ON CONFLICT DO NOTHING RETURNING id`
+	}
+	err = tx.QueryRowContext(ctx, insertCity, schema.City.Name, schema.City.Slug).Scan(&cityID)
+	if createOnly && errors.Is(err, sql.ErrNoRows) {
+		return ErrCityAlreadyExists
+	}
 
 	if err != nil {
 		return wrapPostgresError("save city", err)
