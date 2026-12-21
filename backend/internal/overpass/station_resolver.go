@@ -205,9 +205,17 @@ func stationAliases(tags map[string]string) []string {
 
 func addStopAreaStations(stations map[int64]importedStation, elements []element) {
 	nodes := make(map[int64]element)
+	subwayStops := make(map[int64]bool)
 	for _, e := range elements {
 		if e.Type == "node" {
 			nodes[e.ID] = e
+		}
+		if e.Type == "relation" && e.Tags["route"] == "subway" {
+			for _, member := range e.Members {
+				if isRouteStop(member) {
+					subwayStops[member.Ref] = true
+				}
+			}
 		}
 	}
 	for _, area := range elements {
@@ -224,7 +232,7 @@ func addStopAreaStations(stations map[int64]importedStation, elements []element)
 				hasStation = true
 			}
 			node, ok := nodes[member.Ref]
-			if ok && node.Tags["subway"] == "yes" && (node.Tags["public_transport"] == "stop_position" || node.Tags["railway"] == "stop") {
+			if ok && (node.Tags["subway"] == "yes" || subwayStops[node.ID]) && (node.Tags["public_transport"] == "stop_position" || node.Tags["railway"] == "stop") {
 				stops = append(stops, node)
 			}
 		}

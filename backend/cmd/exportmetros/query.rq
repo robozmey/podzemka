@@ -1,0 +1,38 @@
+SELECT DISTINCT ?metro ?metroLabel ?city ?cityLabel ?country ?countryLabel
+ ?opened ?openingPrecision ?inception ?closed ?ended ?status ?statusLabel
+ ?type ?typeLabel ?parent ?parentLabel ?directMetro ?line ?station ?otherRail ?airport WHERE {
+ { SELECT DISTINCT ?metro WHERE { ?metro wdt:P31/wdt:P279* wd:Q5503. } }
+ BIND(EXISTS { ?metro wdt:P31 wd:Q5503 } AS ?directMetro)
+ BIND(EXISTS { ?metro wdt:P31/wdt:P279* wd:Q15079663 } AS ?line)
+ BIND(EXISTS { ?metro wdt:P31/wdt:P279* wd:Q548662 } AS ?station)
+ BIND(EXISTS {
+   VALUES ?otherRailClass { wd:Q728937 wd:Q1268865 wd:Q187934 wd:Q124130081 }
+   ?metro wdt:P31/wdt:P279* ?otherRailClass.
+ } AS ?otherRail)
+ BIND(EXISTS { ?metro wdt:P361/wdt:P31/wdt:P279* wd:Q1248784 } AS ?airport)
+ OPTIONAL { ?metro wdt:P31 ?type. }
+ OPTIONAL {
+   ?metro p:P1619 ?openingStatement.
+   ?openingStatement a wikibase:BestRank; psv:P1619 ?openingValue.
+   ?openingValue wikibase:timeValue ?opened; wikibase:timePrecision ?openingPrecision.
+ }
+ OPTIONAL { ?metro wdt:P571 ?inception. }
+ OPTIONAL { ?metro wdt:P3999 ?closed. }
+ OPTIONAL { ?metro wdt:P576 ?ended. }
+ OPTIONAL { ?metro wdt:P131 ?city. }
+ OPTIONAL {
+   ?metro p:P17 ?countryStatement.
+   ?countryStatement a wikibase:BestRank; ps:P17 ?country.
+   FILTER NOT EXISTS { ?countryStatement pq:P582 ?countryEnd. FILTER(?countryEnd <= NOW()) }
+   FILTER NOT EXISTS { ?countryStatement pq:P580 ?countryStart. FILTER(?countryStart > NOW()) }
+   FILTER NOT EXISTS { ?country wdt:P576 ?countryDissolved. FILTER(?countryDissolved <= NOW()) }
+ }
+ OPTIONAL {
+   ?metro p:P5817 ?statusStatement.
+   ?statusStatement a wikibase:BestRank; ps:P5817 ?status.
+   FILTER NOT EXISTS { ?statusStatement pq:P582 ?statusEnd. FILTER(?statusEnd <= NOW()) }
+   FILTER NOT EXISTS { ?statusStatement pq:P580 ?statusStart. FILTER(?statusStart > NOW()) }
+ }
+ OPTIONAL { ?metro wdt:P361 ?parent. ?parent wdt:P31/wdt:P279* wd:Q5503. }
+ SERVICE wikibase:label { bd:serviceParam wikibase:language "ru,en". }
+}
