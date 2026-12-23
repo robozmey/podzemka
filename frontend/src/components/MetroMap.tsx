@@ -375,7 +375,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
       </svg>
       {ruwikiLinkError && (
         <p className="message message--error" role="status">
-          Не удалось загрузить названия статей RuWiki из Wikidata.
+          Не удалось загрузить названия статей RuWiki или Wikipedia из Wikidata.
         </p>
       )}
       {historyEnabled && <YearTimeline
