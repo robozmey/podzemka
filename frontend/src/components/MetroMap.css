@@ -48,7 +48,55 @@
   pointer-events: none;
 }
 
+.schematic-map__station-tooltip--left .station-tooltip::before,
+.schematic-map__station-tooltip--left .station-tooltip::after,
+.schematic-map__station-tooltip--right .station-tooltip::before,
+.schematic-map__station-tooltip--right .station-tooltip::after {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 14px;
+  content: "";
+  transform: translateY(-50%);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.schematic-map__station-tooltip .station-tooltip::before {
+  width: 10px;
+  height: 16px;
+}
+
+.schematic-map__station-tooltip--left .station-tooltip::before,
+.schematic-map__station-tooltip--left .station-tooltip::after {
+  right: -8px;
+}
+
+.schematic-map__station-tooltip--left .station-tooltip::before {
+  right: -10px;
+}
+
+.schematic-map__station-tooltip--right .station-tooltip::before,
+.schematic-map__station-tooltip--right .station-tooltip::after {
+  left: -8px;
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.schematic-map__station-tooltip--right .station-tooltip::before {
+  left: -10px;
+}
+
+.schematic-map__station-tooltip--left .station-tooltip::before,
+.schematic-map__station-tooltip--right .station-tooltip::before {
+  background: var(--border-color);
+}
+
+.schematic-map__station-tooltip--left .station-tooltip::after,
+.schematic-map__station-tooltip--right .station-tooltip::after {
+  background: var(--popover-bg);
+}
+
 .station-tooltip {
+  position: relative;
   width: min(280px, calc(100vw - 32px));
   padding: var(--space-3);
   border: 1px solid var(--border-color);
@@ -288,7 +336,13 @@
   box-shadow: none;
 }
 
-.geographic-map .leaflet-tooltip::before { display: none; }
+.geographic-map .leaflet-tooltip-left::before {
+  border-left-color: var(--popover-bg);
+}
+
+.geographic-map .leaflet-tooltip-right::before {
+  border-right-color: var(--popover-bg);
+}
 
 .geographic-map .leaflet-popup-content-wrapper {
   padding: var(--space-1);
@@ -301,11 +355,6 @@
 .geographic-map .leaflet-popup-content { margin: var(--space-3); }
 .geographic-map .leaflet-popup-tip { background: var(--popover-bg); }
 .geographic-map .leaflet-popup-close-button { color: var(--text-secondary); }
-
-.geographic-map__station-popup strong {
-  display: block;
-  margin-bottom: 4px;
-}
 
 .geographic-map__label {
   padding: 4px 8px;

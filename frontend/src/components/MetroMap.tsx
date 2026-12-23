@@ -407,12 +407,12 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
       </svg>
       {viewMode === 'schematic' && hoveredStation && tooltipPosition && (
         <div
-          className="schematic-map__station-tooltip"
+          className={`schematic-map__station-tooltip schematic-map__station-tooltip--${tooltipPosition.horizontal}`}
           role="tooltip"
           style={{
             left: tooltipPosition.left,
             top: tooltipPosition.top,
-            transform: `translate(${tooltipPosition.horizontal === 'left' ? '-100%' : '0'}, -50%)`,
+            transform: `translate(${tooltipPosition.horizontal === 'left' ? 'calc(-100% - 8px)' : '8px'}, -50%)`,
           }}
         >
           <StationTooltip station={hoveredStation} lines={schema.lines} />
