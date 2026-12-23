@@ -124,6 +124,72 @@
   box-sizing: border-box;
 }
 
+.metro-map-layout > .metro-map[tabindex] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.metro-map-layout > .metro-map[tabindex]:active {
+  cursor: grabbing;
+}
+
+.metro-map-layout > .metro-map[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -3px;
+}
+
+.schematic-map__zoom {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-control);
+  background: var(--content-bg);
+  box-shadow: var(--popover-shadow);
+}
+
+.schematic-map__zoom button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: var(--content-bg);
+  color: var(--text-color);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.schematic-map__zoom button:last-child {
+  border-bottom: 0;
+}
+
+.schematic-map__zoom button:hover:not(:disabled) {
+  background: var(--hover-bg);
+  color: var(--accent-color);
+}
+
+.schematic-map__zoom button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -3px;
+}
+
+.schematic-map__zoom button:disabled {
+  color: var(--text-secondary);
+  opacity: 0.4;
+  cursor: default;
+}
+
 .metro-map-layout>.geographic-map {
   position: relative;
   flex: 0 0 auto;

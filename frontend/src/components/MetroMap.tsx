@@ -26,12 +26,21 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     range.end,
   )
   const svgRef = useRef<SVGSVGElement>(null)
+  const dragRef = useRef<{ x: number; y: number } | null>(null)
+  const didPanRef = useRef(false)
   const [labelPlacements, setLabelPlacements] = useState<LabelPlacement[]>([])
+  const [schematicZoom, setSchematicZoom] = useState(1)
+  const [schematicPan, setSchematicPan] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
     setSelectedYear(range.end)
     setHoveredStation(null)
   }, [schema])
+
+  useEffect(() => {
+    setSchematicZoom(1)
+    setSchematicPan({ x: 0, y: 0 })
+  }, [schema, viewMode])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -161,6 +170,15 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
       placement,
     ]),
   )
+  const setZoom = (nextZoom: number) => {
+    const zoom = Math.max(1, Math.min(8, nextZoom))
+    setSchematicZoom(zoom)
+    if (zoom === 1) setSchematicPan({ x: 0, y: 0 })
+  }
+  const schematicViewBox = `${350 - 350 / schematicZoom + schematicPan.x} ${
+    210 - 210 / schematicZoom + schematicPan.y
+  } ${700 / schematicZoom} ${420 / schematicZoom}`
+
   return (
     <div className={`metro-map-layout${historyEnabled ? ' metro-map-layout--history' : ''}`}>
       {hasGeographicCoordinates && viewMode === 'geographic' && (
@@ -171,13 +189,87 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         />
       )}
 
+      {viewMode === 'schematic' && (
+        <div className="schematic-map__zoom" role="group" aria-label="Управление масштабом схемы">
+          <button
+            type="button"
+            aria-label="Увеличить схему"
+            title="Увеличить"
+            disabled={schematicZoom >= 8}
+            onClick={() => setZoom(schematicZoom * 1.25)}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Уменьшить схему"
+            title="Уменьшить"
+            disabled={schematicZoom <= 1}
+            onClick={() => setZoom(schematicZoom / 1.25)}
+          >
+            −
+          </button>
+        </div>
+      )}
+
       <svg
         ref={svgRef}
         style={{ display: viewMode === 'geographic' && hasGeographicCoordinates ? 'none' : undefined }}
         className="metro-map"
-        viewBox="0 0 700 420"
+        viewBox={schematicViewBox}
         role="img"
+        tabIndex={viewMode === 'schematic' ? 0 : undefined}
         aria-label={`Схема метро: ${schema.city.name}`}
+        onWheel={(event) => {
+          if (viewMode !== 'schematic') return
+          event.preventDefault()
+          setZoom(schematicZoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15))
+        }}
+        onPointerDown={(event) => {
+          if (viewMode !== 'schematic' || event.button !== 0) return
+          if ((event.target as Element).closest('button')) return
+          dragRef.current = { x: event.clientX, y: event.clientY }
+          didPanRef.current = false
+          event.currentTarget.setPointerCapture(event.pointerId)
+        }}
+        onPointerMove={(event) => {
+          if (!dragRef.current) return
+          const svg = event.currentTarget
+          const rect = svg.getBoundingClientRect()
+          const dx = event.clientX - dragRef.current.x
+          const dy = event.clientY - dragRef.current.y
+          if (Math.abs(dx) + Math.abs(dy) > 2) didPanRef.current = true
+          dragRef.current = { x: event.clientX, y: event.clientY }
+          setSchematicPan((pan) => ({
+            x: pan.x - dx * (700 / schematicZoom) / rect.width,
+            y: pan.y - dy * (420 / schematicZoom) / rect.height,
+          }))
+        }}
+        onPointerUp={(event) => {
+          dragRef.current = null
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId)
+          }
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null
+        }}
+        onKeyDown={(event) => {
+          if (event.key === '+' || event.key === '=') {
+            event.preventDefault()
+            setZoom(schematicZoom * 1.25)
+          } else if (event.key === '-' || event.key === '_') {
+            event.preventDefault()
+            setZoom(schematicZoom / 1.25)
+          } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+            event.preventDefault()
+            const step = 20 / schematicZoom
+            setSchematicPan((pan) => ({
+              x: pan.x + (event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0),
+              y: pan.y + (event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0),
+            }))
+          }
+        }}
         onPointerOver={(event) => {
           if (!(event.target instanceof Element)) return
 
@@ -229,11 +321,13 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
               key={station.id}
               className={`station${ruwikiUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
-              onClick={ruwikiUrl ? () => window.open(ruwikiUrl, '_blank', 'noopener,noreferrer') : undefined}
+              onClick={ruwikiUrl ? () => {
+                if (!didPanRef.current) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
+              } : undefined}
               onKeyDown={ruwikiUrl ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
+                  if (!didPanRef.current) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
                 }
               } : undefined}
               role={ruwikiUrl ? 'link' : undefined}
