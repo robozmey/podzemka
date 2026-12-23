@@ -23,6 +23,9 @@ type WikidataEntitiesResponse = {
       ruwiki?: {
         title?: string
       }
+      enwiki?: {
+        title?: string
+      }
     }
   }>
 }
@@ -40,7 +43,7 @@ export async function getRuwikiLinks(
       action: 'wbgetentities',
       ids: batch.join('|'),
       props: 'sitelinks',
-      sitefilter: 'ruwiki',
+      sitefilter: 'ruwiki|enwiki',
       format: 'json',
       origin: '*',
     })
@@ -51,9 +54,16 @@ export async function getRuwikiLinks(
 
     const data = await response.json() as WikidataEntitiesResponse
     for (const id of batch) {
-      const title = data.entities[id]?.sitelinks?.ruwiki?.title
-      if (title) {
-        links[id] = `https://ru.ruwiki.ru/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+      const sitelinks = data.entities[id]?.sitelinks
+      const ruwikiTitle = sitelinks?.ruwiki?.title
+      if (ruwikiTitle) {
+        links[id] = `https://ru.ruwiki.ru/wiki/${encodeURIComponent(ruwikiTitle.replace(/ /g, '_'))}`
+        continue
+      }
+
+      const enwikiTitle = sitelinks?.enwiki?.title
+      if (enwikiTitle) {
+        links[id] = `https://en.wikipedia.org/wiki/${encodeURIComponent(enwikiTitle.replace(/ /g, '_'))}`
       }
     }
   }

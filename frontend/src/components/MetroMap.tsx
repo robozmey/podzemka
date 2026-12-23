@@ -9,6 +9,7 @@ import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
 import { GeographicMetroMap } from './GeographicMetroMap'
 import { getVisibleLineEdges } from './metroEdges'
+import { StationTooltip } from './StationTooltip'
 
 type MetroMapProps = {
   schema: MetroSchema
@@ -26,11 +27,17 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     range.end,
   )
   const svgRef = useRef<SVGSVGElement>(null)
-  const dragRef = useRef<{ x: number; y: number } | null>(null)
+  const mapLayoutRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{ x: number; y: number; stationId?: number } | null>(null)
   const didPanRef = useRef(false)
   const [labelPlacements, setLabelPlacements] = useState<LabelPlacement[]>([])
   const [schematicZoom, setSchematicZoom] = useState(1)
   const [schematicPan, setSchematicPan] = useState({ x: 0, y: 0 })
+  const [tooltipPosition, setTooltipPosition] = useState<{
+    left: number
+    top: number
+    horizontal: 'left' | 'right'
+  } | null>(null)
 
   useEffect(() => {
     setSelectedYear(range.end)
@@ -179,8 +186,44 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     210 - 210 / schematicZoom + schematicPan.y
   } ${700 / schematicZoom} ${420 / schematicZoom}`
 
+  useLayoutEffect(() => {
+    if (!hoveredStation) {
+      setTooltipPosition(null)
+      return
+    }
+
+    const layout = mapLayoutRef.current
+    const svg = svgRef.current
+    const station = svg?.querySelector<SVGCircleElement>(
+      `.station[data-station-id="${hoveredStation.id}"] circle`,
+    )
+    if (!layout || !svg || !station) return
+
+    const updatePosition = () => {
+      const layoutBounds = layout.getBoundingClientRect()
+      const stationBounds = station.getBoundingClientRect()
+      const x = stationBounds.left + stationBounds.width / 2 - layoutBounds.left
+      const y = stationBounds.top + stationBounds.height / 2 - layoutBounds.top
+      const horizontal = x >= layoutBounds.width / 2 ? 'left' : 'right'
+
+      setTooltipPosition({
+        left: x,
+        top: y,
+        horizontal,
+      })
+    }
+
+    updatePosition()
+    const observer = new ResizeObserver(updatePosition)
+    observer.observe(layout)
+    return () => observer.disconnect()
+  }, [hoveredStation, schematicZoom, schematicPan])
+
   return (
-    <div className={`metro-map-layout${historyEnabled ? ' metro-map-layout--history' : ''}`}>
+    <div
+      ref={mapLayoutRef}
+      className={`metro-map-layout${historyEnabled ? ' metro-map-layout--history' : ''}`}
+    >
       {hasGeographicCoordinates && viewMode === 'geographic' && (
         <GeographicMetroMap
           schema={schema}
@@ -228,7 +271,14 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         onPointerDown={(event) => {
           if (viewMode !== 'schematic' || event.button !== 0) return
           if ((event.target as Element).closest('button')) return
-          dragRef.current = { x: event.clientX, y: event.clientY }
+          const stationGroup = event.target instanceof Element
+            ? event.target.closest<SVGGElement>('.station--linked[data-station-id]')
+            : null
+          dragRef.current = {
+            x: event.clientX,
+            y: event.clientY,
+            stationId: stationGroup ? Number(stationGroup.dataset.stationId) : undefined,
+          }
           didPanRef.current = false
           event.currentTarget.setPointerCapture(event.pointerId)
         }}
@@ -246,9 +296,15 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
           }))
         }}
         onPointerUp={(event) => {
+          const dragged = dragRef.current
           dragRef.current = null
           if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId)
+          }
+          if (!didPanRef.current && dragged?.stationId != null) {
+            const station = visibleStations.find((item) => item.id === dragged.stationId)
+            const ruwikiUrl = station?.wikidataId ? ruwikiLinks[station.wikidataId] : undefined
+            if (ruwikiUrl) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
           }
         }}
         onPointerCancel={() => {
@@ -321,15 +377,13 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
               key={station.id}
               className={`station${ruwikiUrl ? ' station--linked' : ''}`}
               data-station-id={station.id}
-              onClick={ruwikiUrl ? () => {
-                if (!didPanRef.current) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
-              } : undefined}
               onKeyDown={ruwikiUrl ? (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  if (!didPanRef.current) window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
+                  window.open(ruwikiUrl, '_blank', 'noopener,noreferrer')
                 }
               } : undefined}
+              onPointerLeave={() => setHoveredStation(null)}
               role={ruwikiUrl ? 'link' : undefined}
               tabIndex={ruwikiUrl ? 0 : undefined}
               aria-label={ruwikiUrl ? `Открыть статью «${station.name}» в RuWiki` : undefined}
@@ -349,33 +403,24 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
           )
         })}
 
-        {hoveredStation && (
-          <foreignObject
-            className="station__tooltip"
-              x={hoveredStation.x > 460 ? hoveredStation.x - 198 : hoveredStation.x + 14}
-            y={Math.max(10, Math.min(hoveredStation.y - 45, 280))}
-              width="180"
-              height="105"
-            onPointerLeave={() => setHoveredStation(null)}
-          >
-            <div className="station__tooltip-content">
-              <strong>Станция: {hoveredStation.name}</strong>
-              <p>Год открытия: {hoveredStation.year ?? 'не указан'}</p>
-              <p>
-                Линии: {schema.lines
-                  .filter((line) => line.stations.includes(hoveredStation.id))
-                  .map((line) => line.name)
-                  .join(', ') || 'не указаны'}
-              </p>
-              <p>Доп. информация: {hoveredStation.wikidataId || 'будет добавлена позже'}.</p>
-            </div>
-          </foreignObject>
-        )}
         </g>
       </svg>
+      {viewMode === 'schematic' && hoveredStation && tooltipPosition && (
+        <div
+          className={`schematic-map__station-tooltip schematic-map__station-tooltip--${tooltipPosition.horizontal}`}
+          role="tooltip"
+          style={{
+            left: tooltipPosition.left,
+            top: tooltipPosition.top,
+            transform: `translate(${tooltipPosition.horizontal === 'left' ? 'calc(-100% - 8px)' : '8px'}, -50%)`,
+          }}
+        >
+          <StationTooltip station={hoveredStation} lines={schema.lines} />
+        </div>
+      )}
       {ruwikiLinkError && (
         <p className="message message--error" role="status">
-          Не удалось загрузить названия статей RuWiki из Wikidata.
+          Не удалось загрузить названия статей RuWiki или Wikipedia из Wikidata.
         </p>
       )}
       {historyEnabled && <YearTimeline
