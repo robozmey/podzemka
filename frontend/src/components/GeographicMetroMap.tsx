@@ -13,6 +13,7 @@ import 'leaflet/dist/leaflet.css'
 import type { MetroSchema, Station } from '../types/metro'
 import './MetroMap.css'
 import { getVisibleLineEdges } from './metroEdges'
+import { StationTooltip } from './StationTooltip'
 
 type GeographicMetroMapProps = {
   schema: MetroSchema
@@ -94,12 +95,8 @@ export function GeographicMetroMap({ schema, visibleStations, ruwikiLinks }: Geo
                 },
               }}
             >
-              <Tooltip>
-                <div className="geographic-map__station-popup">
-                  <strong>Станция: {station.name}</strong>
-                  <div>Год открытия: {station.year ?? 'не указан'}</div>
-                  <div>Доп. информация: {station.wikidataId || 'будет добавлена позже'}</div>
-                </div>
+              <Tooltip className="geographic-map__tooltip">
+                <StationTooltip station={station} lines={schema.lines} />
               </Tooltip>
             </CircleMarker>
           ))}
