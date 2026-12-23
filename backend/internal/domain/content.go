@@ -30,7 +30,7 @@ func (s MetroContent) Validate() error {
 		if station.WikidataID != "" && !validWikidataID.MatchString(station.WikidataID) {
 			return fmt.Errorf("station %d has invalid Wikidata ID: %s", station.ID, station.WikidataID)
 		}
-		if station.Year != 0 && (station.Year < 1863 || station.Year > 2100) {
+		if station.Year != 0 && (station.Year < 1800 || station.Year > 2100) {
 			return fmt.Errorf("station %d has invalid year: %d", station.ID, station.Year)
 		}
 		if (station.Latitude == nil) != (station.Longitude == nil) {
