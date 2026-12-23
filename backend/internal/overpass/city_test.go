@@ -45,7 +45,7 @@ func TestFetchCityUsesOSMAreaAndKeepsCoordinates(t *testing.T) {
 					t.Errorf("station query missing %q", required)
 				}
 			}
-			_, _ = io.WriteString(w, `{"elements":[{"type":"node","id":1,"lat":55.75,"lon":49.12,"tags":{"station":"subway","railway":"station","subway":"yes","name":"Кремлёвская","colour":"red"}},{"type":"node","id":2,"lat":55.751,"lon":49.121,"tags":{"station":"subway","railway":"station","subway":"yes","name":"Площадь Тукая","colour":"red"}}]}`)
+			_, _ = io.WriteString(w, `{"elements":[{"type":"node","id":1,"lat":55.75,"lon":49.12,"tags":{"station":"subway","railway":"station","subway":"yes","name":"Кремлёвская","colour":"red","start_date":"1860"}},{"type":"node","id":2,"lat":55.751,"lon":49.121,"tags":{"station":"subway","railway":"station","subway":"yes","name":"Площадь Тукая","colour":"red"}}]}`)
 		default:
 			http.NotFound(w, r)
 		}
@@ -62,6 +62,9 @@ func TestFetchCityUsesOSMAreaAndKeepsCoordinates(t *testing.T) {
 	station := content.Stations[0]
 	if station.Name != "Кремлёвская" || station.Latitude == nil || *station.Latitude != 55.75 || station.Longitude == nil || *station.Longitude != 49.12 {
 		t.Fatalf("unexpected station: %+v", station)
+	}
+	if station.Year != 1860 {
+		t.Fatalf("station year=%d, want 1860", station.Year)
 	}
 	if got := content.Lines[0].Stations; len(got) != 2 || got[0] != 1 || got[1] != 2 {
 		t.Fatalf("station order=%v, want [1 2] from nearest-neighbor order", got)

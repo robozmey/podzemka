@@ -18,7 +18,8 @@ func TestMetroContentValidate(t *testing.T) {
 		{"empty station name", func(s *MetroContent) { s.Stations[0].Name = "" }, "station 1 has empty name"},
 		{"blank station name", func(s *MetroContent) { s.Stations[0].Name = " \t" }, "station 1 has empty name"},
 		{"unknown year", func(s *MetroContent) { s.Stations[0].Year = 0 }, ""},
-		{"minimum year", func(s *MetroContent) { s.Stations[0].Year = 1863 }, ""},
+		{"minimum year", func(s *MetroContent) { s.Stations[0].Year = 1800 }, ""},
+		{"historic year", func(s *MetroContent) { s.Stations[0].Year = 1860 }, ""},
 		{"maximum year", func(s *MetroContent) { s.Stations[0].Year = 2100 }, ""},
 		{"valid geographic coordinates", func(s *MetroContent) {
 			latitude, longitude := 55.75, 37.61
@@ -36,7 +37,7 @@ func TestMetroContentValidate(t *testing.T) {
 			s.Stations[0].Latitude = &latitude
 			s.Stations[0].Longitude = &longitude
 		}, "station 1 has invalid longitude: 181"},
-		{"year too early", func(s *MetroContent) { s.Stations[0].Year = 1862 }, "station 1 has invalid year: 1862"},
+		{"year too early", func(s *MetroContent) { s.Stations[0].Year = 1799 }, "station 1 has invalid year: 1799"},
 		{"year too late", func(s *MetroContent) { s.Stations[0].Year = 2101 }, "station 1 has invalid year: 2101"},
 		{"zero line id", func(s *MetroContent) { s.Lines[0].ID = 0 }, "invalid or duplicate line id: 0"},
 		{"negative line id", func(s *MetroContent) { s.Lines[0].ID = -1 }, "invalid or duplicate line id: -1"},
