@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1456" height="605" viewBox="72 224 1456 605">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f9fc"/>
+      <stop offset="1" stop-color="#eaf0f5"/>
+    </linearGradient>
+    <linearGradient id="api" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#16836f"/>
+      <stop offset="1" stop-color="#106b5b"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6L1 11Z" fill="#16836f"/>
+    </marker>
+    <marker id="arrowClient" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6L1 11Z" fill="#38a18e"/>
+    </marker>
+    <marker id="arrowLight" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1L11 6L1 11Z" fill="#a9d8ce"/>
+    </marker>
+    <style>
+      text { font-family: Inter, Arial, sans-serif; fill: #172033; }
+      .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 2.4px; fill: #16836f; }
+      .title { font-size: 48px; font-weight: 750; letter-spacing: -1.5px; }
+      .subtitle { font-size: 20px; fill: #52616b; }
+      .card-title { font-size: 24px; font-weight: 700; }
+      .label { font-size: 16px; font-weight: 700; }
+      .body { font-size: 16px; fill: #52616b; }
+      .small { font-size: 14px; fill: #52616b; }
+      .tiny { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #52616b; }
+      .white { fill: #fff; }
+      .white-muted { fill: #d3ebe6; }
+    </style>
+  </defs>
+
+  <g>
+    <rect x="72" y="246" width="386" height="436" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <rect x="72" y="246" width="8" height="436" rx="4" fill="#38a18e"/>
+    <rect x="493" y="224" width="556" height="478" rx="24" fill="#16836f"/>
+    <rect x="1084" y="246" width="444" height="202" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <rect x="1084" y="473" width="444" height="209" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+  </g>
+
+  <text x="108" y="293" class="tiny">01  /  КЛИЕНТ</text>
+  <text x="108" y="330" class="card-title">Веб-приложение</text>
+  <text x="108" y="359" class="body">React · TypeScript · Leaflet</text>
+
+  <g>
+    <rect x="108" y="390" width="314" height="58" rx="14" fill="#f3f6f9"/>
+    <circle cx="137" cy="419" r="15" fill="#d3ebe6"/>
+    <path d="M132 419h10M137 414v10" stroke="#16836f" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="165" y="416" class="label">Карта метро</text>
+    <text x="165" y="436" class="small">станции · линии · годы</text>
+
+    <rect x="108" y="460" width="314" height="58" rx="14" fill="#f3f6f9"/>
+    <circle cx="137" cy="489" r="15" fill="#d3ebe6"/>
+    <path d="M130 494h14M132 489h10M134 484h6" stroke="#16836f" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="165" y="486" class="label">Рейтинг городов</text>
+    <text x="165" y="506" class="small">по числу станций и линий</text>
+
+    <rect x="108" y="530" width="314" height="58" rx="14" fill="#f3f6f9"/>
+    <circle cx="137" cy="559" r="15" fill="#d3ebe6"/>
+    <path d="M132 559l4 4 7-9" fill="none" stroke="#16836f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="165" y="556" class="label">Администрирование</text>
+    <text x="165" y="576" class="small">предпросмотр · импорт городов</text>
+  </g>
+
+  <rect x="108" y="615" width="314" height="38" rx="19" fill="#eaf5f2"/>
+  <circle cx="128" cy="634" r="5" fill="#16836f"/>
+  <text x="142" y="639" class="small" fill="#106b5b">REST / JSON · Wikidata для ссылок</text>
+
+  <text x="529" y="271" class="tiny white-muted">02  /  СЕРВЕР</text>
+  <text x="529" y="310" class="card-title white">Go HTTP API</text>
+  <text x="529" y="340" class="small white-muted">маршрутизация запросов · бизнес-правила</text>
+
+  <rect x="529" y="370" width="484" height="83" rx="16" fill="#ffffff" fill-opacity=".12"/>
+  <text x="553" y="400" class="label white">API endpoints</text>
+  <text x="553" y="426" class="small white-muted">список городов · схема метро · рейтинг · admin</text>
+
+  <rect x="529" y="467" width="484" height="101" rx="16" fill="#ffffff" fill-opacity=".12"/>
+  <text x="553" y="498" class="label white">Подготовка и проверка данных</text>
+  <text x="553" y="524" class="small white-muted">парсинг OSM → нормализация → проверка связности</text>
+  <text x="553" y="547" class="small white-muted">единый пайплайн для API и CLI-импортёров</text>
+
+  <rect x="529" y="582" width="228" height="40" rx="20" fill="#ffffff" fill-opacity=".16"/>
+  <circle cx="551" cy="602" r="5" fill="#a9d8ce"/>
+  <text x="565" y="607" class="small white">HTTP · :8080</text>
+  <rect x="769" y="582" width="244" height="40" rx="20" fill="#ffffff" fill-opacity=".16"/>
+  <circle cx="791" cy="602" r="5" fill="#a9d8ce"/>
+  <text x="805" y="607" class="small white">Bearer-токен для admin</text>
+
+  <text x="1120" y="285" class="tiny">03  /  ХРАНЕНИЕ</text>
+  <g transform="translate(1120 308)">
+    <ellipse cx="22" cy="15" rx="21" ry="8" fill="#d3ebe6" stroke="#16836f" stroke-width="2"/>
+    <path d="M1 15v31c0 5 9 9 21 9s21-4 21-9V15M1 30c0 5 9 9 21 9s21-4 21-9" fill="#eaf5f2" stroke="#16836f" stroke-width="2"/>
+  </g>
+  <text x="1176" y="332" class="card-title">PostgreSQL</text>
+  <text x="1176" y="360" class="body">города + схемы метро в JSONB</text>
+  <text x="1120" y="414" class="small">Docker Compose · миграции схемы БД</text>
+
+  <text x="1120" y="512" class="tiny">04  /  ВНЕШНИЕ ДАННЫЕ</text>
+  <circle cx="1140" cy="551" r="10" fill="#d3ebe6"/>
+  <path d="M1136 551l3 3 6-7" fill="none" stroke="#16836f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1162" y="557" class="label">OpenStreetMap</text>
+  <text x="1162" y="579" class="small">Nominatim · геокодирование города</text>
+  <text x="1162" y="599" class="small">Overpass · станции и маршруты</text>
+  <line x1="1119" y1="616" x2="1492" y2="616" stroke="#e1e7ec"/>
+  <circle cx="1140" cy="647" r="10" fill="#e9eef8"/>
+  <path d="M1136 647h8M1140 643v8" stroke="#6173a7" stroke-width="1.8" stroke-linecap="round"/>
+  <text x="1162" y="653" class="label">Wikidata</text>
+  <text x="1240" y="653" class="small">ссылки на статьи из браузера</text>
+
+  <path d="M458 452H480" stroke="#38a18e" stroke-width="3" marker-end="url(#arrowClient)"/>
+
+  <path d="M1049 354H1070" stroke="#16836f" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M1049 561H1070" stroke="#16836f" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <rect x="72" y="729" width="1456" height="100" rx="22" fill="#fff" fill-opacity=".78" stroke="#16836f" stroke-width="1.25"/>
+  <text x="106" y="771" class="tiny">КЛЮЧЕВОЙ ПОТОК</text>
+  <text x="106" y="803" class="label">Интерфейс запрашивает схему</text>
+  <path d="M369 796H416" stroke="#16836f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="437" y="803" class="label">API проверяет и отдаёт данные</text>
+  <path d="M715 796H762" stroke="#16836f" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="783" y="803" class="label">PostgreSQL хранит схему</text>
+  <text x="1468" y="803" class="tiny" text-anchor="end">VITE + GO + POSTGRES</text>
+</svg>

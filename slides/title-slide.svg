@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d3ebe6"/>
+      <stop offset="100%" stop-color="#eef7f4"/>
+    </linearGradient>
+    <style>
+      text { font-family: "Noto Sans", Inter, Arial, sans-serif; fill: #172033; }
+      .eyebrow { font-size: 16px; font-weight: 700; letter-spacing: 2.2px; fill: #16836f; }
+      .title { font-size: 108px; font-weight: 700; letter-spacing: -3px; }
+      .subtitle { font-size: 43px; font-weight: 600; fill: #16836f; }
+      .description { font-size: 24px; fill: #52616b; }
+      .chip { font-size: 14px; font-weight: 700; letter-spacing: 1.2px; fill: #106b5b; }
+    </style>
+    <clipPath id="heroMap"><rect x="850" y="235" width="1000" height="586" rx="26"/></clipPath>
+  </defs>
+
+  <g>
+    <circle cx="115" cy="228" r="7" fill="#16836f"/>
+    <text x="137" y="234" class="eyebrow">ПОДЗЕМКА  /  ИНТЕРАКТИВНАЯ КАРТА МЕТРО</text>
+
+    <text x="98" y="408" class="title">Подземка</text>
+    <text x="104" y="484" class="subtitle">Метро в движении</text>
+    <text x="104" y="552" class="description">Схема и география метро</text>
+    <text x="104" y="588" class="description">с историей сети по годам.</text>
+
+    <g>
+      <rect x="104" y="658" width="164" height="48" rx="24" fill="url(#mint)" stroke="#16836f" stroke-width="1"/>
+      <circle cx="128" cy="682" r="5" fill="#16836f"/>
+      <text x="143" y="687" class="chip">КАРТА</text>
+
+      <rect x="284" y="658" width="192" height="48" rx="24" fill="url(#mint)" stroke="#16836f" stroke-width="1"/>
+      <circle cx="308" cy="682" r="5" fill="#16836f"/>
+      <text x="323" y="687" class="chip">ТАЙМЛАЙН</text>
+
+      <rect x="492" y="658" width="174" height="48" rx="24" fill="url(#mint)" stroke="#16836f" stroke-width="1"/>
+      <circle cx="516" cy="682" r="5" fill="#16836f"/>
+      <text x="531" y="687" class="chip">РЕЙТИНГ</text>
+    </g>
+
+    <path d="M104 884H708" fill="none" stroke="#b3d6ce" stroke-width="3" stroke-linecap="round"/>
+    <path d="M104 884H474" fill="none" stroke="#16836f" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="104" cy="884" r="8" fill="#fff" stroke="#16836f" stroke-width="3"/>
+    <circle cx="227" cy="884" r="8" fill="#fff" stroke="#16836f" stroke-width="3"/>
+    <circle cx="350" cy="884" r="8" fill="#fff" stroke="#16836f" stroke-width="3"/>
+    <circle cx="474" cy="884" r="8" fill="#fff" stroke="#16836f" stroke-width="3"/>
+    <circle cx="597" cy="884" r="8" fill="#fff" stroke="#b3d6ce" stroke-width="3"/>
+    <circle cx="708" cy="884" r="8" fill="#fff" stroke="#b3d6ce" stroke-width="3"/>
+    <text x="104" y="932" class="eyebrow">СЕТИ ГОРОДОВ — В ОДНОМ ПРОЕКТЕ</text>
+  </g>
+
+  <rect x="824" y="209" width="1052" height="638" rx="34" fill="#fff" stroke="#16836f" stroke-width="1.5"/>
+  <g clip-path="url(#heroMap)">
+    <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-25-38.png" x="680.5" y="235" width="1169.5" height="586.4" preserveAspectRatio="none"/>
+  </g>
+</svg>

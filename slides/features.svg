@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef7f4"/>
+      <stop offset="55%" stop-color="#e4f2ee"/>
+      <stop offset="100%" stop-color="#d8ece6"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16836f"/>
+      <stop offset="100%" stop-color="#4cc5b1"/>
+    </linearGradient>
+    <style>
+      text { font-family: Inter, Arial, sans-serif; fill: #172033; }
+      .eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 2px; fill: #16836f; }
+      .title { font-size: 46px; font-weight: 700; letter-spacing: -1px; }
+      .subtitle { font-size: 19px; fill: #52616b; }
+      .card-title { font-size: 25px; font-weight: 700; }
+      .body { font-size: 17px; fill: #52616b; }
+      .small { font-size: 14px; fill: #52616b; }
+      .number { font-size: 120px; font-weight: 750; fill: url(#mint); }
+      .chip { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; fill: #106b5b; }
+    </style>
+    <clipPath id="screen1"><rect x="48" y="238" width="426" height="213" rx="14"/></clipPath>
+    <clipPath id="screen2"><rect x="502" y="24" width="450" height="263" rx="22"/></clipPath>
+    <clipPath id="screen3"><rect x="502" y="547" width="450" height="263" rx="18"/></clipPath>
+    <clipPath id="screen4"><rect x="980" y="232" width="426" height="249" rx="14"/></clipPath>
+    <clipPath id="screen5"><rect x="980" y="787" width="426" height="249" rx="16"/></clipPath>
+    <clipPath id="screen6"><rect x="1446" y="344" width="426" height="203" rx="14"/></clipPath>
+    <clipPath id="screen7"><rect x="48" y="824" width="426" height="203" rx="14"/></clipPath>
+    <clipPath id="screen8"><rect x="514" y="878" width="426" height="144" rx="14"/></clipPath>
+    <clipPath id="screen9"><rect x="1446" y="865" width="426" height="144" rx="14"/></clipPath>
+  </defs>
+
+  <g>
+    <rect x="36" y="24" width="450" height="148" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <circle cx="437" cy="63" r="22" fill="#d3ebe6"/>
+    <circle cx="437" cy="63" r="8" fill="#16836f"/>
+    <text x="64" y="63" class="eyebrow">PODZEMKA  /  КАРТА МЕТРО</text>
+    <text x="64" y="119" class="title">Метро в движении</text>
+    <text x="66" y="148" class="small">Карта · история · сравнение городов</text>
+
+    <rect x="36" y="188" width="450" height="340" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="60" y="220" class="eyebrow">ИНТЕРАКТИВНАЯ КАРТА</text>
+    <g clip-path="url(#screen1)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2020-03-52.png" x="48" y="238" width="426" height="213" preserveAspectRatio="xMidYMid slice"/>
+    </g>
+    <text x="60" y="492" class="card-title">Линии. Станции. Пересадки.</text>
+    <text x="60" y="516" class="small">Схема городской сети — в одном окне</text>
+
+    <rect x="36" y="544" width="450" height="220" rx="24" fill="url(#green)" stroke="#16836f" stroke-width="1.25"/>
+    <text x="62" y="582" class="eyebrow">ОДНА СЕТЬ — ДВА РЕЖИМА</text>
+    <text x="58" y="713" class="number">2</text>
+    <text x="196" y="638" class="card-title">Схема</text>
+    <text x="196" y="672" class="card-title">и география</text>
+    <text x="196" y="713" class="small">Переключайтесь между видами</text>
+    <text x="196" y="735" class="small">сети, когда есть координаты</text>
+
+    <rect x="36" y="780" width="450" height="276" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="60" y="812" class="eyebrow">ДОБАВЛЯЙТЕ ГОРОДА</text>
+    <g clip-path="url(#screen7)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-29-47.png" x="48" y="824" width="888.5" height="445.4" preserveAspectRatio="none"/>
+    </g>
+    <text x="60" y="1044" class="small">Поиск города для импорта</text>
+  </g>
+
+  <g>
+    <rect x="502" y="24" width="450" height="300" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen2)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-25-38.png" x="425.2" y="24" width="526.8" height="263.9" preserveAspectRatio="none"/>
+    </g>
+    <text x="524" y="312" class="chip">ГЕОГРАФИЧЕСКИЙ РЕЖИМ</text>
+
+    <rect x="502" y="340" width="450" height="178" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="528" y="378" class="eyebrow">РАЗВИТИЕ ПО ГОДАМ</text>
+    <text x="528" y="422" class="card-title">Увидеть, как росла сеть</text>
+    <path d="M532 470H916" stroke="#b3d6ce" stroke-width="4" stroke-linecap="round"/>
+    <path d="M532 470H764" stroke="url(#mint)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="532" cy="470" r="8" fill="#16836f"/>
+    <circle cx="628" cy="470" r="7" fill="#38a18e"/>
+    <circle cx="724" cy="470" r="7" fill="#38a18e"/>
+    <circle cx="820" cy="470" r="7" fill="#b3d6ce"/>
+    <circle cx="916" cy="470" r="7" fill="#b3d6ce"/>
+
+    <rect x="502" y="534" width="450" height="316" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen3)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-24-59.png" x="425.1" y="547" width="526.9" height="263.7" preserveAspectRatio="none"/>
+    </g>
+    <text x="526" y="834" class="small">Схема метро · линии и узлы сети</text>
+
+    <rect x="502" y="866" width="450" height="190" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen8)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-27-49.png" x="441.3" y="830.2" width="498.7" height="249.9" preserveAspectRatio="none"/>
+    </g>
+    <text x="526" y="1044" class="small">Информация по выбранной станции</text>
+  </g>
+
+  <g>
+    <rect x="968" y="24" width="450" height="180" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="994" y="60" class="eyebrow">ТОП МЕТРО</text>
+    <text x="994" y="104" class="card-title">Сравнивайте города</text>
+    <text x="994" y="132" class="small">Станции и линии — в рейтинге</text>
+    <rect x="994" y="158" width="230" height="8" rx="4" fill="#16836f"/>
+    <rect x="994" y="175" width="168" height="8" rx="4" fill="#38a18e"/>
+    <rect x="994" y="192" width="116" height="8" rx="4" fill="#9acfc3"/>
+
+    <rect x="968" y="220" width="450" height="300" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen4)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-23-42.png" x="907.2" y="232" width="498.8" height="249.7" preserveAspectRatio="none"/>
+    </g>
+    <text x="992" y="505" class="small">Поиск · сортировка · фильтры</text>
+
+    <rect x="968" y="536" width="450" height="220" rx="24" fill="#eaf5f2" stroke="#16836f" stroke-width="1.25"/>
+    <text x="994" y="574" class="eyebrow">ДЛЯ КАЖДОЙ СЕТИ</text>
+    <text x="994" y="619" class="card-title">Станции и линии</text>
+    <text x="994" y="649" class="body">Рассматривайте схему целиком</text>
+    <g transform="translate(994 680)">
+      <path d="M0 27H370M24 0v54m72-54v54m72-54v54m72-54v54m72-54v54" stroke="#b3d6ce" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0 27H168M24 27V0m72 27V54m72-27V0" stroke="#16836f" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="24" cy="27" r="6" fill="#fff"/>
+      <circle cx="96" cy="27" r="6" fill="#fff"/>
+      <circle cx="168" cy="27" r="6" fill="#fff"/>
+    </g>
+
+    <rect x="968" y="772" width="450" height="284" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen5)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-30-10.png" x="907.3" y="787" width="498.7" height="249.9" preserveAspectRatio="none"/>
+    </g>
+    <text x="992" y="1044" class="small">Новосибирск · географический режим</text>
+  </g>
+
+  <g>
+    <rect x="1434" y="24" width="450" height="252" rx="24" fill="url(#green)" stroke="#16836f" stroke-width="1.25"/>
+    <text x="1460" y="62" class="eyebrow">ОТКРЫТЫЕ ДАННЫЕ</text>
+    <text x="1460" y="108" class="card-title">Импорт с проверкой</text>
+    <text x="1460" y="140" class="body">OpenStreetMap → предпросмотр</text>
+    <text x="1460" y="166" class="body">→ проверка связности</text>
+    <g transform="translate(1460 199)">
+      <circle cx="8" cy="8" r="8" fill="#16836f"/>
+      <path d="M16 8H334" stroke="#9acfc3" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="170" cy="8" r="8" fill="#38a18e"/>
+      <circle cx="334" cy="8" r="8" fill="#16836f"/>
+    </g>
+    <text x="1460" y="245" class="small">Карта строится из проверенных схем</text>
+
+    <rect x="1434" y="292" width="450" height="300" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="1458" y="324" class="eyebrow">АДМИНИСТРИРОВАНИЕ</text>
+    <g clip-path="url(#screen6)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-30-02.png" x="1446" y="344" width="888.5" height="445.4" preserveAspectRatio="none"/>
+    </g>
+    <text x="1458" y="575" class="small">Новый город — через интерфейс</text>
+
+    <rect x="1434" y="608" width="450" height="190" rx="24" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <text x="1460" y="646" class="eyebrow">КАРТА + ДАННЫЕ</text>
+    <text x="1460" y="692" class="card-title">От города — к сети</text>
+    <text x="1460" y="722" class="body">Выберите город, изучите схему,</text>
+    <text x="1460" y="748" class="body">сравните с другими метрополитенами.</text>
+    <circle cx="1795" cy="754" r="18" fill="#d3ebe6"/>
+    <path d="M1788 754h14m-7-7v14" stroke="#16836f" stroke-width="2.5" stroke-linecap="round"/>
+
+    <rect x="1434" y="814" width="450" height="242" rx="22" fill="#fff" stroke="#16836f" stroke-width="1.25"/>
+    <g clip-path="url(#screen9)">
+      <image xlink:href="screenshots/Screenshot%20from%202026-12-23%2021-24-39.png" x="1373.2" y="763.6" width="498.8" height="249.7" preserveAspectRatio="none"/>
+    </g>
+    <text x="1458" y="842" class="eyebrow">СЕТЬ В 2006 ГОДУ</text>
+    <text x="1458" y="1032" class="small">Выбранный год меняет отображение сети</text>
+  </g>
+</svg>
