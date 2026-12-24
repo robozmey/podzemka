@@ -81,10 +81,24 @@ func overpassBounds(box []string) string {
 }
 
 type cityCacheDirectoryKey struct{}
+type freshOSMDataKey struct{}
 
 func FetchCity(ctx context.Context, name string) (domain.MetroContent, error) {
-	if _, configured := os.LookupEnv("OSM_CACHE_DIR"); !configured {
-		ctx = context.WithValue(ctx, cityCacheDirectoryKey{}, filepath.Join("tmp", "osm-cache"))
+	return fetchCityCached(ctx, name, false)
+}
+
+func FetchCityFresh(ctx context.Context, name string) (domain.MetroContent, error) {
+	return fetchCityCached(ctx, name, true)
+}
+
+func fetchCityCached(ctx context.Context, name string, fresh bool) (domain.MetroContent, error) {
+	if fresh {
+		ctx = context.WithValue(ctx, freshOSMDataKey{}, true)
+	}
+	if !fresh {
+		if _, configured := os.LookupEnv("OSM_CACHE_DIR"); !configured {
+			ctx = context.WithValue(ctx, cityCacheDirectoryKey{}, filepath.Join("tmp", "osm-cache"))
+		}
 	}
 	client := &http.Client{Timeout: 97 * time.Second}
 	return fetchCityWithFallbacks(ctx, name, client,
@@ -271,6 +285,9 @@ func fetchRouteQuery(ctx context.Context, client httpDoer, endpoint, query strin
 }
 
 func queryCacheFile(ctx context.Context, query string) string {
+	if fresh, _ := ctx.Value(freshOSMDataKey{}).(bool); fresh {
+		return ""
+	}
 	directory := os.Getenv("OSM_CACHE_DIR")
 	if directory == "" {
 		directory, _ = ctx.Value(cityCacheDirectoryKey{}).(string)
