@@ -43,6 +43,47 @@ func NewPostgresRepository(db *sql.DB) *PostgresRepository {
 	return &PostgresRepository{db: db}
 }
 
+func (r *PostgresRepository) AddTelegramSubscriber(ctx context.Context, chatID int64) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO telegram_subscribers (chat_id)
+		VALUES ($1)
+		ON CONFLICT (chat_id) DO NOTHING
+	`, chatID)
+	if err != nil {
+		return wrapPostgresError("add telegram subscriber", err)
+	}
+	return nil
+}
+
+func (r *PostgresRepository) RemoveTelegramSubscriber(ctx context.Context, chatID int64) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM telegram_subscribers WHERE chat_id = $1`, chatID)
+	if err != nil {
+		return wrapPostgresError("remove telegram subscriber", err)
+	}
+	return nil
+}
+
+func (r *PostgresRepository) ListTelegramSubscribers(ctx context.Context) ([]int64, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT chat_id FROM telegram_subscribers ORDER BY subscribed_at, chat_id`)
+	if err != nil {
+		return nil, wrapPostgresError("list telegram subscribers", err)
+	}
+	defer rows.Close()
+
+	chatIDs := make([]int64, 0)
+	for rows.Next() {
+		var chatID int64
+		if err := rows.Scan(&chatID); err != nil {
+			return nil, wrapPostgresError("scan telegram subscriber", err)
+		}
+		chatIDs = append(chatIDs, chatID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, wrapPostgresError("iterate telegram subscribers", err)
+	}
+	return chatIDs, nil
+}
+
 func (r *PostgresRepository) ListCities(ctx context.Context) ([]domain.City, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT id, name, slug
