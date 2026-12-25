@@ -79,7 +79,8 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
       Number.isFinite(station.lat)
       && Number.isFinite(station.lon)
     ))
-  const stationById = new Map(visibleStations.map((station) => [station.id, station]),)
+  const stationsById = new Map(schema.stations.map((station) => [station.id, station]))
+  const visibleStationIds = new Set(visibleStations.map((station) => station.id))
   const coordinateBounds = schema.stations.reduce(
     (bounds, station) => ({
       minX: Math.min(bounds.minX, station.x),
@@ -155,7 +156,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
     }))
 
     const lineSegments = schema.lines.flatMap((line) =>
-      getVisibleLineEdges(line, stationById).map(([from, to]) => ({
+      getVisibleLineEdges(line, stationsById, visibleStationIds).map(([from, to]) => ({
         x1: from.x,
         y1: from.y,
         x2: to.x,
@@ -352,7 +353,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
         )}
         <g transform={coordinateTransform}>
         {schema.lines.map((line) => {
-          const edges = getVisibleLineEdges(line, stationById)
+          const edges = getVisibleLineEdges(line, stationsById, visibleStationIds)
 
           return (
             <path

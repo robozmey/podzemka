@@ -37,13 +37,22 @@ test('legacy schemas with absent or null edges retain adjacent connections', () 
   assert.deepEqual(getLineEdges({ ...line, edges: null }), expected)
 })
 
-test('year filtering removes incident edges without bridging the hidden station', () => {
+test('date-hidden intermediate stations are bypassed when drawing the line', () => {
   const graph: MetroLine = { ...line, edges: [[1, 2], [2, 3], [3, 4]] }
-  const edges = getVisibleLineEdges(graph, visibleStations([1, 3, 4]))
-  assert.deepEqual(edges.map(([from, to]) => [from.id, to.id]), [[3, 4]])
+  const allStations = visibleStations([1, 2, 3, 4])
+  const visibleIds = new Set([1, 3, 4])
+  const edges = getVisibleLineEdges(graph, allStations, visibleIds)
+  assert.deepEqual(edges.map(([from, to]) => [from.id, to.id]), [[1, 3], [3, 4]])
 })
 
-test('legacy filtering also avoids inventing a bridge across a hidden station', () => {
+test('consecutive date-hidden intermediate stations are bypassed', () => {
+  const graph: MetroLine = { ...line, edges: [[1, 2], [2, 3], [3, 4]] }
+  const allStations = visibleStations([1, 2, 3, 4])
+  const edges = getVisibleLineEdges(graph, allStations, new Set([1, 4]))
+  assert.deepEqual(edges.map(([from, to]) => [from.id, to.id]), [[1, 4]])
+})
+
+test('unknown stations are not bridged because they are absent from the schema', () => {
   const edges = getVisibleLineEdges(line, visibleStations([1, 3, 4]))
   assert.deepEqual(edges.map(([from, to]) => [from.id, to.id]), [[3, 4]])
 })

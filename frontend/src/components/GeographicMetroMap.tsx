@@ -43,7 +43,8 @@ function FitMapToStations({ stations }: { stations: Station[] }) {
 }
 
 export function GeographicMetroMap({ schema, visibleStations, ruwikiLinks }: GeographicMetroMapProps) {
-  const stationById = new Map(visibleStations.map((station) => [station.id, station]))
+  const stationsById = new Map(schema.stations.map((station) => [station.id, station]))
+  const visibleStationIds = new Set(visibleStations.map((station) => station.id))
   const center = visibleStations.find(
     (station) => Number.isFinite(station.lat) && Number.isFinite(station.lon),
   )
@@ -66,7 +67,7 @@ export function GeographicMetroMap({ schema, visibleStations, ruwikiLinks }: Geo
         <FitMapToStations stations={visibleStations} />
 
         {schema.lines.map((line) => {
-          const edges = getVisibleLineEdges(line, stationById)
+          const edges = getVisibleLineEdges(line, stationsById, visibleStationIds)
 
           return edges.map(([from, to], index) => (
               <Polyline
