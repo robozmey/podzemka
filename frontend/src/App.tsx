@@ -5,6 +5,7 @@ import { CitySelector } from './components/CitySelector'
 import { AdminCityPage } from './features/AdminCityPage'
 import { TopMetroPage } from './pages/TopMetroPage'
 import type { City, MetroSchema } from './types/metro'
+import { hasStationOpeningDates } from './components/stationHistory'
 import './styles/App.css'
 
 const sections = {
@@ -37,6 +38,7 @@ function App() {
   const [cities, setCities] = useState<City[]>([])
   const [citySlug, setCitySlug] = useState(cityFromUrl)
   const [schema, setSchema] = useState<MetroSchema | null>(null)
+  const hasOpeningDates = schema != null && hasStationOpeningDates(schema.stations)
   const [error, setError] = useState<string | null>(null)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(mobileScreen).matches)
@@ -205,7 +207,7 @@ function App() {
           </svg>
         </button>
       )}
-      {isMap && (
+      {isMap && hasOpeningDates && (
         <div className="app-tools" role="group" aria-label="Инструменты карты" inert={drawerOpen}>
           <button type="button" className="app-tools__button" aria-pressed={historyEnabled}
             aria-label={historyEnabled ? 'Скрыть таймлайн' : 'Показать таймлайн'}

@@ -21,6 +21,7 @@ type MetroMapProps = {
 export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   const timeline = getCityTimeline(schema)
   const { range } = timeline
+  const showTimeline = historyEnabled && timeline.hasYears
   const [hoveredStation, setHoveredStation] = useState<Station | null>(null)
   const [ruwikiLinks, setRuwikiLinks] = useState<Record<string, string>>({})
   const [ruwikiLinkError, setRuwikiLinkError] = useState(false)
@@ -66,7 +67,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   }, [schema])
 
 
-  const year = historyEnabled ? Math.max(
+  const year = showTimeline ? Math.max(
     range.start,
     Math.min(range.end, selectedYear),
   ) : range.end
@@ -224,7 +225,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   return (
     <div
       ref={mapLayoutRef}
-      className={`metro-map-layout${historyEnabled ? ' metro-map-layout--history' : ''}`}
+      className={`metro-map-layout${showTimeline ? ' metro-map-layout--history' : ''}`}
     >
       {hasGeographicCoordinates && viewMode === 'geographic' && (
         <GeographicMetroMap
@@ -425,13 +426,12 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
           Не удалось загрузить названия статей RuWiki или Wikipedia из Wikidata.
         </p>
       )}
-      {historyEnabled && <YearTimeline
+      {showTimeline && <YearTimeline
         key={schema.city.slug}
         timeline={timeline}
         year={year}
-        enabled={historyEnabled}
+        enabled={showTimeline}
         onYearChange={setSelectedYear}
-        knownYears={schema.stations.filter((station) => station.year != null).length}
       />}
     </div>
   )

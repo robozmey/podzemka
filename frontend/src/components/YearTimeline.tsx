@@ -79,7 +79,7 @@ export function getCityTimeline(schema: MetroSchema) {
       : years.length > 0
         ? [{ year: start, label: "Первые найденные даты станций" }]
         : [{ year: start, label: "Исторический диапазон схемы" }],
-    hasYears: true,
+    hasYears: years.length > 0,
   };
 }
 
@@ -88,14 +88,13 @@ type Props = {
   year: number;
   enabled: boolean;
   onYearChange: (year: number) => void;
-  knownYears: number;
 };
 
-export default function YearTimeline({ timeline, year, enabled, onYearChange, knownYears }: Props) {
+export default function YearTimeline({ timeline, year, enabled, onYearChange }: Props) {
   const { range } = timeline;
   const [playing, setPlaying] = useState(false);
   const selectedYear = Math.max(range.start, Math.min(range.end, year));
-  const canPlay = enabled && knownYears > 0 && range.end > range.start;
+  const canPlay = enabled && timeline.hasYears && range.end > range.start;
 
   useEffect(() => {
     if (!playing || !canPlay) return;
@@ -131,7 +130,7 @@ export default function YearTimeline({ timeline, year, enabled, onYearChange, kn
       {enabled ? <div className="year-timeline__body">
         <div className="year-timeline__scale">
           <input className="year-timeline__range" type="range" min={range.start} max={range.end} step={1}
-            value={selectedYear} disabled={knownYears === 0 || range.start === range.end}
+            value={selectedYear} disabled={!timeline.hasYears || range.start === range.end}
             style={{ '--timeline-progress': `${progress}%` } as CSSProperties}
             aria-label={`Год на карте: ${range.label}`} aria-valuetext={`${selectedYear} год`}
             onChange={(event) => { setPlaying(false); onYearChange(Number(event.target.value)); }} />
@@ -139,7 +138,7 @@ export default function YearTimeline({ timeline, year, enabled, onYearChange, kn
             {ticks.map((tick, index) => <button key={tick} type="button" tabIndex={-1}
               className={index === 0 ? 'is-first' : index === ticks.length - 1 ? 'is-last' : ''}
               style={{ left: `${((tick - range.start) / (range.end - range.start || 1)) * 100}%` }}
-              disabled={knownYears === 0}
+              disabled={!timeline.hasYears}
               onClick={() => { setPlaying(false); onYearChange(tick); }}>{tick}</button>)}
           </div>
         </div>
