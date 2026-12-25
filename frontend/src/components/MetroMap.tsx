@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import YearTimeline, {
   getCityTimeline,
-  isStationVisibleInYear,
 } from './YearTimeline'
 import { getRuwikiLinks } from '../api/metro'
 import type { MetroSchema, Station } from '../types/metro'
@@ -10,6 +9,7 @@ import './MetroMap.css'
 import { arrangeLabels, type LabelPlacement } from './labelLayout'
 import { GeographicMetroMap } from './GeographicMetroMap'
 import { getVisibleLineEdges } from './metroEdges'
+import { isStationVisibleInYear } from './stationHistory'
 import { StationTooltip } from './StationTooltip'
 
 type MetroMapProps = {

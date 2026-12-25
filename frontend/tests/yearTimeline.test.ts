@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isStationVisibleInYear } from '../src/components/YearTimeline.ts'
+import { isStationVisibleInYear } from '../src/components/stationHistory.ts'
 
 test('stations without an opening year appear starting in the current year', () => {
   const station = {}

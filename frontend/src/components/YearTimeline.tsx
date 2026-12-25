@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 
 import "./YearTimeline.css";
-import type { MetroSchema, Station } from "../types/metro";
+import type { MetroSchema } from "../types/metro";
 
 export type MetroCitySlug = string;
 
@@ -81,14 +81,6 @@ export function getCityTimeline(schema: MetroSchema) {
         : [{ year: start, label: "Исторический диапазон схемы" }],
     hasYears: true,
   };
-}
-
-export function isStationVisibleInYear(
-  station: Pick<Station, "year">,
-  selectedYear: number,
-  currentYear: number,
-) {
-  return (station.year ?? currentYear) <= selectedYear;
 }
 
 type Props = {
