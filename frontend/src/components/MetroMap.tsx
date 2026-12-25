@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import YearTimeline, {
   getCityTimeline,
+  isStationVisibleInYear,
 } from './YearTimeline'
 import { getRuwikiLinks } from '../api/metro'
 import type { MetroSchema, Station } from '../types/metro'
@@ -71,7 +72,7 @@ export function MetroMap({ schema, historyEnabled, viewMode }: MetroMapProps) {
   ) : range.end
 
   const visibleStations = schema.stations.filter(
-    (station) => station.year == null || station.year <= year,
+    (station) => isStationVisibleInYear(station, year, timeline.currentYear),
   )
   const hasGeographicCoordinates = schema.stations.length > 0
     && schema.stations.every((station) => (
